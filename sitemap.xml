@@ -88,8 +88,8 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://tahirqadri.com.pk/works/talab-e-ilm.html</loc>
-    <lastmod>2026-11-27</lastmod>
+    <loc>https://tahirqadri.com.pk/works/talab-e-ilm-infographic.html</loc>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -114,6 +114,18 @@
   <url>
     <loc>https://tahirqadri.com.pk/apps/zakat-calculator.html</loc>
     <lastmod>2026-11-17</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tahirqadri.com.pk/posts/seeking-knowledge.html</loc>
+    <lastmod>2026-11-25</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tahirqadri.com.pk/posts/talab-e-ilm.html</loc>
+    <lastmod>2026-11-25</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.8</priority>
   </url>
