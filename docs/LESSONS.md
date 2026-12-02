@@ -6203,3 +6203,29 @@ files/fonts/    Mehr Nastaliq Web (CC BY-SA, credited in the footer) and Aslam
                   Nastaliq's 20KB to draw a horizontal line.
 ```
 
+
+### A document with its own design is framed, not given the header
+
+**A document with its own design is framed, not given the header.** The
+lesson notes on al-ḥujaj al-fāsida are one self-contained file: their own
+Nastaliq, their own print layout, 9.8 MB of it. Opened from "Read online"
+they showed none of the site's header or navigation, and a reader had no
+way back. Linking `styles.css` into them would have given the header and
+restyled the notes with it — the site's `p`, `table` and `body` rules
+outrank nothing in the notes but reach everything they do not set.
+
+So the address students already had became a site page — the real header,
+from the real stylesheet, following the theme — with the notes in a frame
+filling the rest of one screen. The notes moved beside it to
+`hujaj-e-fasida-notes.html`, unchanged but for their own PDF link, which
+now targets the whole tab: where a browser ignores `download` inside a
+frame, the PDF would otherwise open in the frame and trap the reader
+there. No script measures the frame, so it holds with JavaScript off. On
+paper the frame would print as one clipped screen, so the print view hides
+it and names the PDF instead — a control that fails must say so.
+
+That had one consequence elsewhere. `fileLinks` offered every local file a
+Download, and the Download of a framing page hands over a page whose frame
+points back at the site — an empty box once it is opened anywhere else. A
+web page is read, not saved: an `.html` file now gets the reading link
+alone, as an offsite one always has.

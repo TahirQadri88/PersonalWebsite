@@ -301,7 +301,13 @@
           ' title="' + escapeHtml(says) + '"' +
           ' href="' + url + '" target="_blank" rel="noopener">' +
           escapeHtml(rtl ? label : says) + ' ' + icon('open', 'icon-inline') + '</a>';
-        if (OFFSITE.test(String(file.url || ''))) return '<span class="file-item">' + open + '</span>';
+        /* A web page is read, not saved. Its Download handed over the page
+           alone, and a page that frames another file shows an empty box
+           once it is opened away from the site — so an .html file gets the
+           reading link and nothing else, the same as an offsite one. */
+        if (OFFSITE.test(String(file.url || '')) || /\.html?$/i.test(String(file.url || '').split(/[?#]/)[0])) {
+          return '<span class="file-item">' + open + '</span>';
+        }
         return (
           '<span class="file-item">' + open +
           '<a class="file-download" href="' + url + '" download' +
