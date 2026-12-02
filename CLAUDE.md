@@ -32,6 +32,7 @@ admin.css admin.js   its styles and logic, loaded by nothing else
 worker/        the editor's backend — Cloudflare Worker, deployed separately
 test/          the browser suites — see "The suites" under Working on this
 tools/check.mjs  the library's consistency check — plain Node, under a second
+tools/build-pages.mjs  writes every generated page as admin.html would (needs test/'s Playwright)
 posts/         one HTML file per post — the writing is the page, not a download
 works/         one HTML file per work and fatwa — written by admin.html
 apps/          one HTML file per app — built from fields, not written
@@ -63,7 +64,8 @@ Each line is the rule; the reasoning is in `docs/LESSONS.md` under the same name
 - IDs are permanent. Never regenerate them from array position, never rename one.
 - A work with no files renders as "Not published here yet". That is a normal state.
 - All strings from `content.js` go through `site.escapeHtml` before `innerHTML`.
-- Adding a work by hand means editing `sitemap.xml` too.
+- Adding a work by hand means editing `sitemap.xml` too, then `node tools/build-pages.mjs`
+  to write its page and card exactly as a publish would.
 - A new field must be added to `writeRecord` in `admin.js` or a publish drops it.
 - A field the form offers and the page ignores is a button that does not do what it says.
 - A kind, a description and a date are each shown in the language the record reads in.

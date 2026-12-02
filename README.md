@@ -57,7 +57,12 @@ hand — useful if you would rather not keep a token.
 3. Add a matching line to `sitemap.xml`, copying one of the existing `<url>`
    blocks and changing the id. Without it search engines will not find the
    new work.
-4. Save and refresh the page.
+4. Save, and run `node tools/build-pages.mjs` from the repository. It writes the
+   work's own page and its link-preview card exactly as **Publish** would, and
+   says if anything else had fallen out of step. (It needs Playwright: run
+   `npm install` in `test/` once.) `node tools/check.mjs` then says whether the
+   entry, its files and the sitemap line agree.
+5. Refresh the page.
 
 Added this way, the work shows up right away — `work.html?work=ilm-ul-meerath`
 renders it on the spot when it finds no `works/ilm-ul-meerath.html` yet.

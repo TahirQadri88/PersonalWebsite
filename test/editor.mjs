@@ -365,6 +365,32 @@ console.log('\nwhat the editor writes, against what is committed');
     'Files… did not offer author/index.html — a publish writes it and this dialog does not');
   t('  …and is the author page in the branch', made.author === onDisk.author,
     made.author === onDisk.author ? '' : firstDifference(onDisk.author, made.author || ''));
+  /* Every page the editor builds, not only the four above. A record
+     added to content.js by hand gets its page by hand too, and the two
+     can part without anything saying so: this suite's first run in CI
+     found posts written outside the editor missing the language links it
+     writes, and a homepage strip a record behind. A publish would have
+     rewritten all of them silently, as files nobody edited.
+
+     Post pages are part of this. The editor builds a post's page around
+     the writing it reads back from the page, so a post the editor would
+     write differently is a post that has drifted. Share cards are left
+     out deliberately: they are canvas JPEGs, and a newer Chromium encodes
+     the same drawing to different bytes. */
+  const built = await page.evaluate(() => [...document.querySelectorAll('#out-pages section')]
+    .filter((x) => x.querySelector('textarea'))
+    .map((x) => [x.querySelector('h3').textContent.trim(), x.querySelector('textarea').value])
+    .filter(([path]) => /^(works|posts|apps)\//.test(path)));
+  const drifted = [];
+  for (const [path, text] of built) {
+    let disk = null;
+    try { disk = await readFile(join(ROOT, path), 'utf8'); } catch { /* reported below */ }
+    if (disk !== text) drifted.push(path + (disk === null ? ' (not in the branch)' : ': ' + firstDifference(disk, text).split('\n')[0]));
+  }
+  /* Count what you matched: a comparison over no pages passes. */
+  t('every work, post and app page it builds is the page in the branch — ' + built.length + ' of them',
+    built.length >= 30 && drifted.length === 0,
+    drifted.length ? drifted.join('\n      ') + '\n      node tools/build-pages.mjs rewrites them as a publish would' : 'only ' + built.length + ' pages offered');
   /* A page in neither the sitemap nor a link from the homepage is
      published and unfindable — the one fault this file has always said
      is worse than an ugly page. */
