@@ -6267,3 +6267,24 @@ the homepage's static "recently added" strip and `content.js`'s search
 text had drifted from what the editor generates — the editor suite's
 round-trip check caught both the first time it ran. `.github/workflows/
 test.yml` now runs both suites on every push to every branch.
+
+### The site is published from a copy, not from the branch
+
+GitHub Pages served the repository whole, so `docs/LESSONS.md`,
+`CLAUDE.md`, the test suites, `tools/` and the Worker's source all
+answered 200 on tahirqadri.com.pk; `robots.txt` only asked crawlers not to
+index them. `.github/workflows/pages.yml` now builds what is served with
+`git archive` — committed files only — takes those paths out, refuses to
+publish a copy missing `index.html`, `content.js` or the other files the
+site needs or still carrying what it must not, and deploys only after
+`tools/check.mjs` passes. Nothing is minified or rewritten, so the served
+files still open from the file system.
+
+Measured on the live site after the switch: every page, the lesson notes,
+their PDF, the editor and the font licences 200; every working file 404;
+HTTP still redirects to HTTPS on the custom domain. It needed Settings →
+Pages → Source set to GitHub Actions, which only the owner could do.
+
+The browser suites deliberately do not gate the deploy. They take minutes,
+and an author publishing from a phone should not wait on them; they run
+on every push and say red or green beside it.

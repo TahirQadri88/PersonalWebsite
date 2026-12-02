@@ -2,22 +2,15 @@
 User-agent: *
 Allow: /
 
-# The working notes and the test and Worker code are committed to this
-# repository, and GitHub Pages serves a repository whole — so they are
-# reachable on the public site whether or not anyone wants them indexed.
-# These are the paths that are for building the site, not for reading it.
+# Nothing to disallow. The working notes, the tests, the tools and the
+# Worker's source used to be served — GitHub Pages published the
+# repository whole — and were listed here so crawlers would leave them
+# alone. Since December 2026 the site is published by
+# .github/workflows/pages.yml from a copy with those taken out, so they
+# are not on the site at all, which is stronger than asking.
 #
-# Note on what is NOT listed here: admin.html carries its own `noindex`
-# meta tag, which is the stronger tool and the right one for an HTML page.
-# Disallowing it here would be worse than leaving it out — a crawler told
-# not to fetch a page never sees the noindex inside it, so the page can
-# still be listed from a link somewhere else. A .md file cannot carry a
-# meta tag at all, which is why those need this file instead.
-Disallow: /CLAUDE.md
-Disallow: /docs/
-Disallow: /test/
-Disallow: /worker/
-Disallow: /tools/
-Disallow: /README.md
+# admin.html was never listed and still is not: it carries its own
+# `noindex`, and a crawler told not to fetch a page never sees the
+# noindex inside it, so the page could still be listed from a link.
 
 Sitemap: https://tahirqadri.com.pk/sitemap.xml

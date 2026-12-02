@@ -10,7 +10,9 @@ Urdu, Arabic and English. Replaces an older Notion/Super site.
 Plain static HTML, CSS and vanilla JS. **No build step, no framework, no
 dependencies.** Opening `index.html` from the file system must keep working —
 do not introduce anything that requires bundling, `npm run`, or a dev server.
-Deployed on GitHub Pages.
+Deployed on GitHub Pages by `.github/workflows/pages.yml`: every push to `main`
+publishes a copy with `docs/ test/ tools/ worker/ CLAUDE.md README.md` taken
+out, once `node tools/check.mjs` passes. Those paths are not on the live site.
 
 The one exception is `worker/`, which is not part of the site: a Cloudflare
 Worker so the editor can publish without a GitHub token sitting on a phone.
