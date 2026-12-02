@@ -6229,3 +6229,41 @@ Download, and the Download of a framing page hands over a page whose frame
 points back at the site — an empty box once it is opened anywhere else. A
 web page is read, not saved: an `.html` file now gets the reading link
 alone, as an offsite one always has.
+
+### A range measured in the panel moves on the screen when the panel grows
+
+**A range measured in the panel moves on the screen when the panel
+grows.** The library's cards faded in over `entry 0% cover 30%`, tuned
+so the fade finished about a quarter of the way down a phone. `cover` is
+a percentage of the panel, and the panels grew: Posts reached 1,932px on
+a phone, and `cover 30%` then finished its fade above the top of the
+screen and left a card at 0.68 in the upper third of a phone held
+sideways. The same number meant a fade still running 17% down the screen
+for Posts and only 66% down for a short ruling. `entry 0% entry 75vh` is a
+distance on the screen, which is what the rule was always about: still
+fading no higher than 30% down on every page and size, 0.89 or better
+wherever somebody reads.
+
+The same week the icon stagger's guard went red for the opposite reason.
+It asserted that no category icon ever carries a delay, which held while
+every heading was a screen from the next. Then Apps arrived with one card,
+its icon 271px above the next, both entered in one scroll step, and the
+second was given 90ms — the code following its rule, "an icon that arrives
+alone is not made to wait", and the assertion calling it a fault. It now
+asks the rule: an icon with no other icon less than one scroll step above
+it arrived alone and must have no delay. A whole screen was tried as the
+window first and left two icons of eight to judge.
+
+Both are the lesson "a guard tuned to the size of the library stops being
+a guard" arriving twice more. The library grows; a test that names its
+current shape will go red for growing.
+
+### The browser suites run in CI, and main was red until they did
+
+`main` failed four homepage assertions for days with nothing to say so,
+because the suites only ran when somebody remembered. Two were content:
+posts written outside the editor lacked the language links it writes, and
+the homepage's static "recently added" strip and `content.js`'s search
+text had drifted from what the editor generates — the editor suite's
+round-trip check caught both the first time it ran. `.github/workflows/
+test.yml` now runs both suites on every push to every branch.

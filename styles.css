@@ -3769,12 +3769,37 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
    panel is taller than the screen, the arrival would never finish.
 
    12px, not 30: the distance is a hint that something arrived, not a
-   slide. */
+   slide.
+
+   `entry 0% entry 75vh`, replacing `cover 30%`, because a percentage of
+   `cover` is a percentage of the PANEL, and the panels grew. Everything
+   above was measured on panels a few hundred pixels tall. When Posts
+   reached 1,932px on a phone, `cover 30%` finished its fade above the top
+   of the screen — the "faded text under the reader's eye" case this
+   comment rejects — and left a card at 0.68 in the upper third of a phone
+   held sideways. The same number meant a different place on the screen
+   for every panel: still fading as high as 17% down for Posts, only 66%
+   down for a short ruling.
+
+   A length in `vh` is a distance on the SCREEN, which is what the rule
+   was always about. The fade now finishes about a quarter of the way
+   down every time, whatever the panel's height, measured across a
+   440x956 and a 390x844 phone, one held sideways, a desktop and the
+   fatāwā page:
+
+   range                 worst where you read   still fading as high as   faintest
+   entry 0% cover 30%       0.68 – 1.00            17% – 66% down          0.04
+   entry 0% entry 75vh      0.89 – 0.94            30% down, everywhere    0.02
+   entry 0% entry 70vh      0.95 – 1.00            34% down                0.02
+
+   75 over 70 for the reason 30% beat 18%: the author asked to SEE it,
+   and 0.89 where somebody reads is soft for an instant mid-scroll, never
+   while the page is still. */
 .work-category,
 .ruling {
   animation: card-arrive linear both;
   animation-timeline: view();
-  animation-range: entry 0% cover 30%;
+  animation-range: entry 0% entry 75vh;
 }
 @keyframes card-arrive {
   from { opacity: 0; transform: translateY(12px); }

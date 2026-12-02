@@ -5372,6 +5372,9 @@ try {
       const read = await page.evaluate(() => ({
         icons: [...document.querySelectorAll('.category-icon')]
           .map((e) => parseFloat(e.style.getPropertyValue('--draw-delay')) || 0),
+        tops: [...document.querySelectorAll('.category-icon')]
+          .map((e) => e.getBoundingClientRect().top + scrollY),
+        step: Math.round(innerHeight * 0.6),
         drawn: [...document.querySelectorAll('.category-icon')]
           .filter((e) => e.classList.contains('icon-draw')).length,
         together: (() => {
@@ -5400,9 +5403,30 @@ try {
     t('the icons are spread down the page rather than sharing a screen',
       phone.together <= 3 && desk.together <= 3,
       'most on one screen: ' + phone.together + ' at 390px, ' + desk.together + ' at 1280');
-    t('so none of them is held back before it draws',
-      Math.max(...phone.icons, ...desk.icons) === 0,
-      '390px ' + phone.icons.join(', ') + ' | 1280px ' + desk.icons.join(', '));
+    /* The rule is the group's name — an icon that arrives ALONE is not
+       made to wait — and the first version of this asserted something
+       stronger: that no icon ever carries a delay. That held while every
+       heading was a screen from the next. Then Apps arrived holding one
+       card, its icon 271px above the Posts icon on a desktop and 318px
+       on a phone, the two came into view in the same scroll step, and
+       the second was given 90ms: the code doing exactly what the rule
+       says, and the test calling it a fault. So this asks the rule. Two
+       icons can only arrive together if both enter in one scroll step,
+       so an icon with no other icon less than a step above it arrived
+       alone, and must have no delay; one that could have had company may
+       be staggered. A whole SCREEN was tried as the window first and was
+       too generous — it left two icons of eight to judge, a guard that
+       inspects almost nothing. A running counter put back still fails
+       it: every icon after the first that arrives alone sits at a delay. */
+    const alone = (r) => r.icons
+      .map((d, i) => ({ d, i, company: r.tops.some((top, j) => j !== i && top <= r.tops[i] && r.tops[i] - top < r.step) }))
+      .filter((x) => !x.company);
+    const phoneAlone = alone(phone), deskAlone = alone(desk);
+    t('so none that arrives alone is held back before it draws',
+      phoneAlone.length >= 4 && deskAlone.length >= 4 && phoneAlone.concat(deskAlone).every((x) => x.d === 0),
+      'alone and delayed — 390px: ' + (phoneAlone.filter((x) => x.d).map((x) => '#' + x.i + ' ' + x.d + 'ms').join(', ') || 'none') +
+      ' (' + phoneAlone.length + ' alone) | 1280px: ' + (deskAlone.filter((x) => x.d).map((x) => '#' + x.i + ' ' + x.d + 'ms').join(', ') || 'none') +
+      ' (' + deskAlone.length + ' alone)');
     /* The companion half, and the reason the fix went on one function
        and not both: the recent strip's cards really do arrive together,
        so their stagger is a stagger. A change that flattened these too
