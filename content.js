@@ -368,6 +368,21 @@ window.siteContent = {
           files: [
             { label: "Arabic PDF", url: "files/study-notes-for-specialization-students-of-hanafi-fiqh/sai-ul-ifham.pdf" }
           ]
+        },
+        {
+          id: "hujaj-e-fasida",
+          title: "الحُجَجُ الفاسِدَة",
+          language: "ur",
+          subtitle: "وہ طریقے جو علت کی دلیل نہیں بنتے: اِطِّراد، تعلیل بِالنَّفی، اِستِصحابِ حال اور دیگر",
+          kind: "افاداتِ درس",
+          date: "2026-12-02",
+          description: "Lesson notes for students on the invalid proofs in the chapter of qiyās: al-Manār with Ifāḍat al-Anwār and Nasamāt al-Asḥār, pp. 774–784.",
+          descriptionUr: "اصولِ فقہ، باب القیاس: «المنار مع إفاضة الأنوار ونسمات الأسحار»، ص ۷۷۴ تا ۷۸۴ پر طلبہ کے لیے افاداتِ درس۔",
+          tags: ["اصولِ فقہ", "قیاس", "المنار", "نسمات الأسحار"],
+          files: [
+            { label: "Lesson notes", url: "files/study-notes-for-specialization-students-of-hanafi-fiqh/hujaj-e-fasida.html" },
+            { label: "Urdu PDF", url: "files/study-notes-for-specialization-students-of-hanafi-fiqh/hujaj-e-fasida.pdf" }
+          ]
         }
       ]
     },
