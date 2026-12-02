@@ -1,0 +1,87 @@
+# The site, published from a checked copy instead of straight from the
+# branch.
+#
+# GitHub Pages used to serve this repository whole, so the working notes
+# (docs/, CLAUDE.md), the test suites, the editor's Worker source and the
+# tools were all public at tahirqadri.com.pk/<path>. robots.txt only asked
+# crawlers not to index them; anyone could still open them. This builds
+# the site as a copy with those left out, and publishes it only once the
+# library's consistency check has passed, so a duplicated id or a missing
+# file can no longer go live.
+#
+# The copy is the files as they are — nothing is minified, rewritten or
+# reordered — so what is served is still what opens from the file system.
+#
+# Requires Settings → Pages → Build and deployment → Source: GitHub
+# Actions. On any branch other than main it builds and uploads the copy
+# without deploying, so a branch shows what WOULD be published.
+
+name: Publish the site
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  # Never cancel a deploy half way; the next push queues behind it.
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # The gate: the same check as the Check workflow, and the only one
+      # that has to pass before a publish goes live. The browser suites run
+      # separately and take minutes; an author publishing from a phone
+      # should not wait on them.
+      - name: The library is consistent
+        run: node tools/check.mjs
+
+      - name: Assemble what is served
+        run: |
+          mkdir -p _site
+          # Only what is committed, never a stray local file, and then
+          # everything that is for building the site rather than reading
+          # it taken out. Licence NOTICE files under files/fonts/ stay: a
+          # font travels with its licence.
+          git archive HEAD | tar -x -C _site
+          rm -rf _site/.github _site/docs _site/test _site/tools _site/worker \
+                 _site/CLAUDE.md _site/README.md _site/.gitignore
+          echo "Served: $(find _site -type f | wc -l) files, $(du -sh _site | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          # Fail rather than publish a copy missing what the site needs,
+          # or still carrying what it must not.
+          for need in index.html content.js common.js script.js styles.css admin.html CNAME sitemap.xml robots.txt 404.html; do
+            [ -f "_site/$need" ] || { echo "::error::$need is missing from the copy"; exit 1; }
+          done
+          for gone in CLAUDE.md README.md docs test tools worker .git .github; do
+            [ ! -e "_site/$gone" ] || { echo "::error::$gone should not be served"; exit 1; }
+          done
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
