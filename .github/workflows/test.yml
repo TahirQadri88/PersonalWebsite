@@ -25,7 +25,12 @@ concurrency:
 
 jobs:
   suite:
-    runs-on: ubuntu-latest
+    # 24.04, not latest: latest became 26.04, which Playwright 1.56.1
+    # cannot install a browser on, and the first run of this workflow
+    # failed there before a single test ran. Move this forward together
+    # with Playwright's version, when Dependabot proposes one that
+    # supports the newer image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
