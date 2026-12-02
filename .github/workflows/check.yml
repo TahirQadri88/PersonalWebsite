@@ -1,0 +1,44 @@
+# The checks that need nothing installed, on every push and pull request.
+#
+# tools/check.mjs reads content.js the way the browser does and fails on
+# the mistakes that have reached this repository by hand: a duplicated id,
+# a file a record names that is not there, a page missing from the
+# sitemap, the address disagreeing with itself, the editor expecting a
+# Worker version that is not the one in worker/. worker/test.mjs is the
+# Worker's own suite, which until now ran only when worker/ changed.
+#
+# Both are plain Node with no packages, so there is no install step and
+# the whole run is the checkout. The browser suites in test/ are not here
+# yet: they need Playwright and a green baseline first.
+
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: The library is consistent
+        run: node tools/check.mjs
+
+      - name: The Worker's tests
+        run: node worker/test.mjs

@@ -17,6 +17,7 @@ Disallow: /CLAUDE.md
 Disallow: /docs/
 Disallow: /test/
 Disallow: /worker/
+Disallow: /tools/
 Disallow: /README.md
 
 Sitemap: https://tahirqadri.com.pk/sitemap.xml

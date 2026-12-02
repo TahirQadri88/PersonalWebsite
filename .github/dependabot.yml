@@ -1,0 +1,27 @@
+# Something to watch the dependencies, which nothing did before. The
+# deploy workflow said as much: actions/checkout and setup-node were left
+# on moving tags because pinning them would freeze them "at whatever was
+# current the day somebody last remembered". With updates arriving as
+# pull requests, every action can be pinned to a commit instead.
+#
+# Monthly, and grouped, so it is one pull request a month per ecosystem,
+# not a stream of them. The site itself has no dependencies at all; these
+# are the test suites' Playwright and the workflows' actions.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /test
+    schedule:
+      interval: monthly
+    groups:
+      test-tools:
+        patterns: ['*']

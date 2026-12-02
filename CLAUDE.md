@@ -31,6 +31,7 @@ admin.html     form editor — publishes to GitHub, or hands you the files
 admin.css admin.js   its styles and logic, loaded by nothing else
 worker/        the editor's backend — Cloudflare Worker, deployed separately
 test/          the browser suites — see "The suites" under Working on this
+tools/check.mjs  the library's consistency check — plain Node, under a second
 posts/         one HTML file per post — the writing is the page, not a download
 works/         one HTML file per work and fatwa — written by admin.html
 apps/          one HTML file per app — built from fields, not written
@@ -166,9 +167,11 @@ on a re-run, write it down and carry on. Do not stop to fix it unless asked.
 | `script.js`, `common.js`, or the library's CSS | `node test/homepage.mjs` |
 | `admin.js` | `node test/editor.mjs` |
 | `worker/` | `node worker/test.mjs` |
+| `content.js`, `sitemap.xml`, a page, a file | `node tools/check.mjs` — always, it takes a second |
 
 - **Content-only changes** — a new post, a PDF, a text fix, nothing in JS or
-  CSS — skip the browser suites entirely.
+  CSS — skip the browser suites entirely. Run `node tools/check.mjs`; CI runs it
+  on every push and pull request anyway.
 - If a test fails, fix it and **rerun only that suite**. `test/README.md` says
   what each suite covers and why.
 
