@@ -33,7 +33,10 @@ admin.html     form editor — publishes to GitHub, or hands you the files
 admin.css admin.js   its styles and logic, loaded by nothing else
 worker/        the editor's backend — Cloudflare Worker, deployed separately
 test/          the browser suites — see "The suites" under Working on this
-tools/check.mjs  the library's consistency check — plain Node, under a second
+tools/check.mjs  the library's consistency check — plain Node, under a second; also warns
+                 (never fails) when a file is heavier than what it is
+tools/slim-pdf.sh  cuts a PDF's embedded fonts to what it draws; replaces it only if the text,
+                 pages and ink are unchanged (needs pikepdf, fonttools, poppler, gs, imagemagick)
 tools/build-pages.mjs  writes every generated page as admin.html would (needs test/'s Playwright)
 posts/         one HTML file per post — the writing is the page, not a download
 works/         one HTML file per work and fatwa — written by admin.html

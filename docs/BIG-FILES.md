@@ -1,5 +1,12 @@
 # What makes this repository heavy
 
+> **Update, 3 December 2026.** The cause turned out to be fonts, not pages:
+> 92–98% of every large PDF was an embedded, nearly whole Nastaliq font.
+> `tools/slim-pdf.sh` cut 17 of the 30 PDFs from 96.0 MB to 16.2 MB with
+> text, pages and ink verified unchanged; the files stayed on GitHub. See
+> "A PDF's weight was its fonts…" in `docs/lessons/content-and-pages.md`.
+> The numbers below are the report as written before that.
+
 A report, written 17 November 2026. **Nothing here has been moved, renamed,
 compressed or deleted.** It is for deciding later.
 

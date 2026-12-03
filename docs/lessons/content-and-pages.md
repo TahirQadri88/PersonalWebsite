@@ -264,3 +264,44 @@ Download, and the Download of a framing page hands over a page whose frame
 points back at the site — an empty box once it is opened anywhere else. A
 web page is read, not saved: an `.html` file now gets the reading link
 alone, as an offsite one always has.
+
+### A PDF's weight was its fonts, and the fonts can be cut without touching a word
+
+**A PDF's weight was its fonts, and the fonts can be cut without touching a
+word.** In December 2026 the library's 30 PDFs came to 135 MB, and in every
+large one 92–98% of the file was embedded fonts: Word had put nearly the
+whole of Jameel Noori Nastaleeq (6 to 8 MB a copy, sometimes twice) or
+Payami Nastaleeq into a 7-page fatwa. Moving the files off GitHub was
+considered first and set aside: the site used 16% of GitHub Pages' 1 GB,
+GitHub Releases serve a PDF as a forced download so "Read online" would
+stop working, and Pages does not serve Git LFS at all.
+
+Ghostscript, the usual tool, was tried and REFUSED by its own checks: it
+rebuilds fonts, and in rebuilding them lost the map from glyph to letter.
+The pages looked identical, and copying the Urdu gave the wrong letters
+and stray Telugu; in English every "fl" became "n". A PDF that looks right
+and quotes wrong is worse than a heavy one.
+
+`tools/slim-pdf.py` cuts only the font program, to the glyphs each page
+draws, keeping every glyph's number, and never touches the map copy and
+search read — so the text cannot change. It took three faults, each caught
+by the checks rather than by reading, to get right: a font program Word
+shares with a plain TrueType entry for Latin text (its letters became
+empty boxes), the font being saved and restored around a passage with
+q/Q (whole words vanished), and `/Length1` left stating the old size.
+
+Its checks are the lesson as much as the method. Identical text and page
+count are exact. For what is drawn, a pixel difference could not tell a
+lost word from a change in edge smoothing — re-subsetting rebuilds a
+font's hinting, and Poppler, which applies hinting, shows hundreds of
+pixels moved on a perfectly intact ﷺ, while Ghostscript, which ignores
+it, shows nothing. Ink — the dark pixels on a page — can: a lost word
+removes it, smoothing barely moves it. Put back, the version that lost
+words changed ink by 1.67% and was refused; the fixed one, 0.07%.
+
+17 of 30 files passed every check and went from 96.0 MB to 16.2 MB. The
+other 13 had little to gain, or (one) failed the ink check, and were left
+exactly as they were. `tools/check.mjs` now warns — never fails — when a
+file is heavier than what it is: a PDF by its largest embedded font and
+its size per page, an image by its size per megapixel. The cure for a new
+PDF is at export: embed only the characters used.
