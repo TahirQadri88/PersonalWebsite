@@ -51,14 +51,17 @@ files/fonts/    Mehr Nastaliq Web, Aslam, and four small patch faces
 ## Where the long memory lives
 
 Everything this project has learned — every rule, measurement and mistake, word
-for word — is in **`docs/LESSONS.md`**: 5,400 lines, to search rather than read.
-**Before changing an area, grep `docs/LESSONS.md` for that area's lessons. Don't
-read the whole file.** `grep -n "search box" docs/LESSONS.md` finds one area;
-`grep -n "^### " docs/LESSONS.md` lists every lesson title.
+for word — is in **`docs/lessons/`**: twelve files, one per area (typography,
+the editor, navigation and search, motion, colour and theme, tests and CI, the
+Worker…). **`docs/LESSONS.md` is their index**: every lesson title, under the
+file it is in. **Before changing an area, read or grep that area's file.**
+`grep -rn "search box" docs/lessons/` finds one subject wherever it is. A new
+lesson goes at the end of its area's file.
 
 ## Rules that matter — the short list
 
-Each line is the rule; the reasoning is in `docs/LESSONS.md` under the same name.
+Each line is the rule; the reasoning is in `docs/lessons/` under the same name
+(`docs/LESSONS.md` says which file).
 
 **Content and structure**
 
@@ -191,6 +194,6 @@ on a re-run, write it down and carry on. Do not stop to fix it unless asked.
 
 ## Outstanding
 
-The live list is the **Outstanding** section at the foot of `docs/LESSONS.md`. In
+The live list is **`docs/lessons/outstanding.md`**. In
 short: a fatwa still cannot be written in the editor, the attestation block is
 unbuilt, the twenty-two works carry no date.
