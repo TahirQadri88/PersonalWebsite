@@ -1627,3 +1627,35 @@ block **starts**, and it found two of these faults itself. *Urdu sets
 flush on the edge it reads from* measures 64 multi-line blocks and asks
 whether the lines **inside** one block begin together. The first passed
 the Zakat page while it read badly, which is why there are two.
+
+### Urdu and Arabic are never tracked, and an outside design skill is what made it a guard
+
+**Urdu and Arabic are never tracked, and an outside design skill is what
+made it a guard.** In December 2026 the rules of Unslop — a third-party
+design-audit skill, read as text and not installed — were run over the
+site. It found almost nothing: no emoji, no glow, no looping motion, no
+hype, a hero that is a split and not a centred stack. Its one rule that
+this site could break and had not been tested for is in its RTL notes:
+Arabic-script text takes **no letter-spacing**, because tracking pulls the
+joined letters of a word apart. The site's Latin labels are uppercase and
+tracked (ten selectors), so the fault is one new class away — a label that
+can hold an Urdu word. Only the search list's meta line was guarded.
+
+Measured in a browser over nine pages at 390 and 1280: **858** runs of
+Arabic script, none tracked, none italic. The probe was proved by putting
+the fault back (`.urdu` given 0.1em): it flagged 762. `test/homepage.mjs`
+now reads every text run on those pages — not every element marked as
+Urdu, which is the guard that cannot see what is not marked — and with the
+fault in, exactly one assertion goes red and names the labels.
+
+**What did not carry over, measured and dropped:** its advice to give
+numerals tabular figures. DM Sans as Google serves it carries no `tnum`
+feature at all (only calt, ccmp, dnom, frac, liga, locl, numr), and
+`font-variant-numeric` and `font-feature-settings` both measured the same
+widths for 1111 and 8888. A rule that does nothing is a statement the page
+does not keep. It would need DM Sans self-hosted with its full feature
+set, which is a bigger decision than the benefit.
+
+Its other findings were decisions, not slop: 63% of spacing values off a
+4px grid (the rhythm is tuned to Nastaliq leading), the gold corner light
+in the hero (the ornament's own), a gold italic in the headline.

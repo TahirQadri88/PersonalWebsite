@@ -47,7 +47,7 @@ Holds content.js and the records in it, ids, the generated pages for works, post
 - A document with its own design is framed, not given the header
 - A PDF's weight was its fonts, and the fonts can be cut without touching a word
 
-## [Typography and fonts](lessons/typography.md) — 94 lessons
+## [Typography and fonts](lessons/typography.md) — 95 lessons
 
 Holds the faces and their coverage, Urdu and Arabic setting, justification and leading, the reading-face control, patch fonts, and the scripts a kind or a description is shown in.
 
@@ -145,6 +145,7 @@ Holds the faces and their coverage, Urdu and Arabic setting, justification and l
 - Lighthouse's own performance number is the one thing from this audit to ignore
 - With each fault put back, one at a time:
 - Urdu in a left-reading column
+- Urdu and Arabic are never tracked, and an outside design skill is what made it a guard
 
 ## [The editor](lessons/editor.md) — 88 lessons
 

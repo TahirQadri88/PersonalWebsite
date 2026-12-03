@@ -5927,6 +5927,61 @@ try {
       'faintest ' + quiet.faintest.toFixed(2) + ', upper third ' + quiet.upperWorst.toFixed(2));
   }
 
+  /* ---- Urdu and Arabic are never tracked, anywhere ----
+
+     Letter-spacing pulls the joined letters of a word apart, and the
+     site's Latin labels are uppercase with tracking — so the fault is one
+     new class away: a label that can hold an Urdu word, given the tracked
+     face. It had been guarded in one place, the search list's meta line,
+     and that guard says so. Found by running the rules of an outside
+     design skill over the site (December 2026): 858 Arabic-script runs on
+     nine pages, none tracked, and the probe put to work on a deliberate
+     fault flagged 762 of them.
+
+     Every text run is read, not every element marked as Urdu — a guard
+     that inspects only what is marked cannot see what is not. */
+  group('no Urdu or Arabic word is set with letter-spacing');
+  {
+    const pages = ['/index.html', '/fatawa/index.html', '/author/index.html',
+      '/works/hujaj-e-fasida.html', '/works/halloween.html', '/works/otherthan-falaq-nas-dam.html',
+      '/posts/talab-e-ilm.html', '/posts/qawi-aur-ameen.html', '/works/sai-ul-ifham.html'];
+    let runs = 0, tracked = [], italic = 0, looked = 0;
+    for (const width of [390, 1280]) {
+      for (const path of pages) {
+        const { context, page } = await open(width, path);
+        const r = await page.evaluate(() => {
+          const ARABIC = /[\u0600-\u06FF\u0750-\u077F]/;
+          const out = { runs: 0, tracked: [], italic: 0 };
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            const text = node.nodeValue, el = node.parentElement;
+            if (!text.trim() || !el || ['SCRIPT', 'STYLE'].includes(el.tagName)) continue;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || !ARABIC.test(text)) continue;
+            out.runs++;
+            const ls = parseFloat(cs.letterSpacing);
+            if (!isNaN(ls) && Math.abs(ls) > 0.01)
+              out.tracked.push(el.tagName.toLowerCase() + '.' + String(el.className).trim().split(/\s+/).slice(0, 2).join('.') +
+                ' ' + cs.letterSpacing + ' "' + text.trim().slice(0, 20) + '"');
+            if (cs.fontStyle === 'italic') out.italic++;
+          }
+          return out;
+        });
+        runs += r.runs; italic += r.italic; looked++;
+        r.tracked.forEach((x) => tracked.push(path + '@' + width + ' ' + x));
+        await context.close();
+      }
+    }
+    /* Count what you matched: a minimum over no runs is zero violations. */
+    t('there are Urdu and Arabic words to read — ' + runs + ' runs on ' + looked + ' page loads',
+      runs >= 300 && looked === 18, runs + ' runs, ' + looked + ' loads');
+    t('none of them carries letter-spacing',
+      tracked.length === 0, tracked.slice(0, 6).join(' | ') + (tracked.length > 6 ? ' … and ' + (tracked.length - 6) + ' more' : ''));
+    t('and none is slanted — Arabic script has no italic, a browser would only fake one',
+      italic === 0, italic + ' italic runs');
+  }
+
   t('nothing threw along the way', threw.length === 0, threw.join(' | '));
 } finally {
   await browser.close();
