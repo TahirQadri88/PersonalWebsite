@@ -2663,7 +2663,10 @@
   /* `t` is the opposite of `b`: this line belongs with the one under it —
      a name and the degrees beneath it, an attester and his institution —
      and a paragraph's gap between them reads as two separate things. */
-  var SPACE = { b: 'space-below', t: 'space-tight' };
+  /* `q` marks a line of the QUESTION in a ruling. Every fatwa site sets
+     the question apart from the answer — a tinted panel, a card — because
+     they are two voices; the lines of one question share one ground. */
+  var SPACE = { b: 'space-below', t: 'space-tight', q: 'in-question' };
 
   function readBlock(raw) {
     var block = String(raw || '').trim();
@@ -2822,13 +2825,21 @@
                the nested list lands inside it. With nothing above —
                the hand-edited case — there is no `li` to sit in. */
             out.push(pad + '  '.repeat(open.length) +
-              '<' + wrap + dress({ language: run[at].language, align: '', indent: '' }) + '>');
+              /* A list among the lines of a question stands on the
+                 question's ground with them: the outer wrapper carries
+                 that one mark, which an item on the page cannot. */
+              '<' + wrap + dress({ language: run[at].language, align: '', indent: '',
+                space: (!open.length && run[at].space === 'q') ? 'q' : '' }) + '>');
             open.push(true);
           } else if (at) {
             out.push(pad + '  '.repeat(open.length) + '</li>');
           }
           out.push(pad + '  '.repeat(open.length) + '<li' +
-            dress({ language: item.language, align: item.align, indent: '' }) + '>' +
+            /* The item keeps the question's mark as well as the wrapper:
+               the file is read back item by item, and a mark only the
+               wrapper wore was gone the next time the page was built. */
+            dress({ language: item.language, align: item.align, indent: '',
+              space: item.space === 'q' ? 'q' : '' }) + '>' +
             inlineToHtml(item.text.replace(/\s+/g, ' ')));
         });
         if (open.length) out.push(pad + '  '.repeat(open.length) + '</li>');

@@ -785,6 +785,7 @@
    own rule is in section 11 of styles.css beside the reasoning. */
 .writing-canvas > .space-below { margin-bottom: 2.6em; }
 .writing-canvas > .space-tight { margin-bottom: 0.1em; }
+.writing-canvas > .in-question { background: var(--paper-warm); margin: 0; padding: 0.4em 1em; }
 
 /* The kept-draft offer. It sits below the writing rather than above it:
    the box already holds what a publish would send, and this is a question

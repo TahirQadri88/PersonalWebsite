@@ -45,5 +45,17 @@ out.forEach(function (x, i) { if (cut < 0 && x.indexOf('(المُتَخَصّص�
 if (cut < 0) throw new Error('no signature line');
 if (!out.some(function (x) { return x.indexOf('ENDORSED BY') >= 0; })) throw new Error('no attestation heading');
 out = out.slice(0, cut).concat(SIGN, ['## [en] Endorsed by'], attest);
+
+/* Tokens go after the block's kind and its other tokens. */
+function mark(block, token) {
+  return block.replace(/^((?:## |### |> |- |\d+\. )?(?:\[[a-z][a-z0-9]?\]\s*)*)/, function (m) { return m + '[' + token + '] '; });
+}
+function centre(block) { return /\[c\]/.test(block.slice(0, 20)) ? block : mark(block, 'c'); }
+var answer = -1;
+out.forEach(function (x, i) { if (answer < 0 && x.indexOf('باسمه تعالى') >= 0) answer = i; });
+if (answer < 2) throw new Error('no opening of the answer');
+for (var q = 1; q < answer; q += 1) out[q] = mark(out[q], 'sq');
+out[answer] = centre(out[answer]);
+out = out.map(function (x) { return x.indexOf('هٰذا ما ظهر لى') >= 0 || x === '[en] And Allah knows best.' ? centre(x) : x; });
 /* The site's own spelling of the word, as every other page has it. */
 return out.join('\n\n').replace(/\bShariah\b/g, 'Sharīʿah');

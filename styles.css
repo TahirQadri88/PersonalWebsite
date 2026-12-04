@@ -3980,6 +3980,40 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
   border-bottom: 1px solid var(--line);
 }
 .post-body.is-ruling blockquote.arabic { text-align: center; color: var(--ink); }
+/* The question, on one ground. Looked at before deciding: Dār al-Iftāʾ
+   Ahl-e-Sunnat (fatwaqa.com), Faizān-e-Sharīʿat and Banūrī Town all part
+   the question from the answer with a tinted panel or a card, centre the
+   basmalah and «الجواب», and close with a compact block of who answered
+   and when. The lines are separate paragraphs (a list among them), so the
+   panel is drawn by each line carrying the ground and only the first and
+   last carrying the corners. Doubled classes to outrank the rules that
+   give an Urdu paragraph its ordinary gap. */
+.post-body.is-ruling.is-ruling > .in-question.in-question {
+  background: var(--paper-warm);
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0.4em;
+  padding-bottom: 0.4em;
+}
+.post-body.is-ruling.is-ruling > :is(p, blockquote).in-question { padding-inline: 1.1em; }
+.post-body.is-ruling.is-ruling > :is(ol, ul).in-question { padding-inline-end: 1.1em; }
+.post-body.is-ruling.is-ruling > :not(.in-question) + .in-question.in-question {
+  padding-top: 1em;
+  border-radius: 10px 10px 0 0;
+}
+.post-body.is-ruling.is-ruling > .in-question.in-question:has(+ :not(.in-question)) {
+  padding-bottom: 1em;
+  margin-bottom: 1.8em;
+  border-radius: 0 0 10px 10px;
+}
+/* In a ruling the gold is for the lines that stand centred — the basmalah,
+   «الجواب», the closing — and a quoted passage is in the page's own ink:
+   every verse in gold was a page with nothing left to emphasise. */
+.post-body.is-ruling :not(.align-center) > .ink-gold,
+.post-body.is-ruling :not(.align-center) > * > .ink-gold { color: inherit; }
+/* A ruling is long and argued step by step; its Urdu paragraphs sit a
+   little closer than an essay's. */
+.post-body.is-ruling.urdu > p:not(.latin):not(.space-below):not(.space-tight):not(.in-question) { margin-bottom: 1em; }
 /* A ruling read on its page still has a signed original to hand over. */
 .post-files { margin-top: 36px; }
 .post-body mark { background: var(--mark-ground); color: inherit; padding: 0 0.15em; border-radius: 2px; }

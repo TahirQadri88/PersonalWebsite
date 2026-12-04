@@ -1462,3 +1462,16 @@ apart is not a signature. `[st]` (`space-tight`, the opposite of `[sb]`) says a 
 it; the name is bold, what stands under it is a step smaller. The same for an attester and his institution.
 `.space-tight` must outrank the rule that gives an Urdu paragraph its ordinary gap, which carries two `:not()`s.
 The attestations on the page are the signed PDF's five, read from the scan — the Word file had kept two.
+
+## The question stands on its own ground — decided after looking at four fatwa sites
+Asked to audit by eye and compare before deciding. Looked at, as rendered at 390px: Dār al-Iftāʾ Ahl-e-Sunnat
+(fatwaqa.com — Dawat-e-Islami), Faizān-e-Sharīʿat, Banūrī Town. Saylani's site showed no fatwa page to look at.
+What all three share, and what this site took: the question parted from the answer by a tinted panel or card;
+the basmalah and «الجواب بعون الملك الوهاب» centred; quoted Arabic in the page's ink, not in a colour; a compact
+closing block of who answered, the number and the date. What it did not take: their cards-within-cards, icons,
+related-fatwa lists and coloured header bars — this is a library, and one ground and one rule are its manner.
+`[sq]` (`in-question`) marks a line of the question. A list among those lines needs the mark on BOTH the wrapper
+(which draws the ground) and each item (which is what the file is read back from): with the wrapper alone the
+tint vanished the second time the page was built. `:has()` inside `:has()` is invalid and drops the whole rule
+silently — the first version of the panel CSS did nothing and looked as though it worked on the page that had
+no list. In a ruling `.ink-gold` keeps its colour only on a centred line.

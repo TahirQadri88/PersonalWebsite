@@ -35,4 +35,19 @@ b.forEach(function (x, i) { if (cut < 0 && x.indexOf('(المُتَخَصّصّ'
 if (cut < 0) throw new Error('no signature line');
 if (!b.some(function (x) { return x.indexOf('تصدیقات') >= 0; })) throw new Error('no attestation heading');
 b = b.slice(0, cut).concat(SIGN, ['## [ur] تصدیقات'], attest);
+
+/* Tokens go after the block's kind and its other tokens. */
+function mark(block, token) {
+  return block.replace(/^((?:## |### |> |- |\d+\. )?(?:\[[a-z][a-z0-9]?\]\s*)*)/, function (m) { return m + '[' + token + '] '; });
+}
+function centre(block) { return /\[c\]/.test(block.slice(0, 20)) ? block : mark(block, 'c'); }
+if (b[0].indexOf('الإستفتاء') < 0) throw new Error('the question heading moved');
+b[0] = '## [ur] الإستفتاء';
+var answer = -1;
+b.forEach(function (x, i) { if (answer < 0 && x.indexOf('\uFDFD') >= 0) answer = i; });
+if (answer < 2) throw new Error('no basmalah');
+for (var q = 1; q < answer; q += 1) b[q] = mark(b[q], 'sq');
+b[answer] = centre(b[answer]);
+b[answer + 1] = centre(b[answer + 1]);
+b = b.map(function (x) { return x.indexOf('هٰذا ما ظهر لى') >= 0 ? centre(x) : x; });
 return b.join('\n\n');
