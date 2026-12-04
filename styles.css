@@ -3980,6 +3980,17 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
   border-bottom: 1px solid var(--line);
 }
 .post-body.is-ruling blockquote.arabic { text-align: center; color: var(--ink); }
+/* A centred passage breaks where the line runs out, and the last word or
+   two were left alone on a line of their own. `balance` shares the words
+   out so the lines come to nearly one length; where a browser does not
+   know it, the passage is as it was. Centred lines of the body the same. */
+.post-body.is-ruling blockquote.arabic,
+.post-body.is-ruling > .align-center { text-wrap: balance; }
+/* `balance` gives up past a few lines (six, in Chromium); a long passage
+   asks instead only that its last line is not a word alone. */
+@supports (text-wrap: pretty) {
+  .post-body.is-ruling blockquote.arabic { text-wrap: pretty; }
+}
 /* The question, on one ground. Looked at before deciding: Dār al-Iftāʾ
    Ahl-e-Sunnat (fatwaqa.com), Faizān-e-Sharīʿat and Banūrī Town all part
    the question from the answer with a tinted panel or a card, centre the
