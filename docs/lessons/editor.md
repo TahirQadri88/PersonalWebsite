@@ -1510,3 +1510,13 @@ or closed alone, one pair in another style, the date's Western 22 among Urdu dig
 the Arabic face. These live in `tools/docx-edits/<id>.js`, each one required to find its place exactly once, so
 a re-import cannot silently lose a correction the author approved. A citation closing an Arabic paragraph is
 trimmed and kept on one line like the rest.
+
+## A table is one block, a row to a line
+Word tables used to come in as one paragraph per cell. Now a table is ONE block whose lines each start with `|`:
+`[ur] |! head | head |` then `| cell | cell |`; `|!` opens a header row, a cell holding only `>` widens the cell
+before it (colspan), `\|` is a pipe in a cell, and a cell takes the ordinary inline marks. One mark on the row
+was chosen over Markdown's `|---|` line: a row of nothing whose width must be kept is no use on a phone. It is
+the one block whose single newlines mean something, so `readBlock` reads it before anything collapses them.
+In the box it is the divider's answer again — a `div.table-wrap` held shut (`contenteditable="false"`), kept by
+`tidy` by its class, and read back by the same `tableToText` on the box and on the page, so the round trip holds.
+Its script goes on as `lang`/`dir`, never `.urdu`. A cell merged downwards in Word comes in empty, and says so.
