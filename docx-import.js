@@ -100,8 +100,8 @@
   var FONT_ROLE = [
     [/jameel|noori|nastaleeq|nastaliq|mehr/i, 'ur'],
     [/aslam/i, 'heading'],
-    [/qalam|quran/i, 'quran'],
-    [/amiri|lotus|traditional arabic|naskh|scheherazade|arial|times new roman/i, 'ar']
+    [/qalam|quran|mushaf/i, 'quran'],
+    [/amiri|lotus|traditional arabic|naskh|scheherazade|sakkal|majalla|arial|times new roman/i, 'ar']
   ];
   function roleOf(font) {
     for (var i = 0; i < FONT_ROLE.length; i += 1) if (FONT_ROLE[i][0].test(font || '')) return FONT_ROLE[i][1];
@@ -233,12 +233,12 @@
           out += '[picture ' + imageNo + ']';
         }
       });
-      if (!out) return '';
+      if (!out) return null;
 
       var font = runFont(r, p);
       var role = roleOf(font);
       ctx.fonts[role || 'other'] = true;
-      if (role === 'quran') note('quranfont', 'words in Al Qalam Quranic (set in Amiri — that font is not on the site)');
+      if (role === 'quran') note('quranfont', 'words in a Quranic font, ' + font + ' (set in Amiri — that font is not on the site)');
       if (font && !role) note('font:' + font, 'words in "' + font + '" (set in the site face for their language)');
 
       var marks = [];
@@ -267,30 +267,71 @@
         note('highlight', 'highlighted words (highlight not kept yet)');
       }
       ctx.chars += out.length;
-      if (!/\S/.test(out) || /^\[picture \d+\]$/.test(out)) return out;
+      if (/^\[picture \d+\]$/.test(out) || kid(r, 'footnoteReference')) marks = [];
       if (ctx.heading) marks = marks.filter(function (m) { return m !== 'b' && m !== 'l'; });
-      marks.forEach(function (m) { out = OPEN + m + out + CLOSE; });
-      return out;
+      /* A fatwa typed wholly in bold is not emphasising anything: bold is
+         its ordinary line, and it comes in as ordinary. */
+      if (baseBold) marks = marks.filter(function (m) { return m !== 'b'; });
+      return { text: out, marks: marks };
+    }
+
+    /* Word cuts one phrase into many runs — a word typed, then corrected,
+       is three. Neighbours that wear the same marks are one run again, and
+       a space between two marked runs belongs to them. */
+    function join(segs) {
+      var merged = [];
+      segs.forEach(function (g) {
+        if (!g) return;
+        var last = merged[merged.length - 1];
+        var key = g.raw || g.marks.join('');
+        if (last && (last.key === key || !/\S/.test(g.text))) { last.text += g.text; return; }
+        merged.push({ text: g.text, key: key, marks: g.marks });
+      });
+      return merged.map(function (g) {
+        var t = g.text;
+        if (!/\S/.test(t)) return t;
+        var lead = t.match(/^\s*/)[0], trail = t.match(/\s*$/)[0];
+        t = t.slice(lead.length, t.length - trail.length);
+        g.marks.forEach(function (m) { t = OPEN + m + t + CLOSE; });
+        return lead + t + trail;
+      }).join('');
     }
 
     function paragraphRuns(p, ctx) {
-      var out = '';
+      var out = [];
       Array.prototype.forEach.call(p.children, function (c) {
-        if (c.localName === 'r') out += runToText(c, p, ctx);
+        if (c.localName === 'r') out.push(runToText(c, p, ctx));
         else if (c.localName === 'hyperlink') {
           var rid = c.getAttribute('r:id');
           var href = rid && rels[rid] ? rels[rid].target : '';
-          var inner = '';
-          kids(c, 'r').forEach(function (r) { inner += runToText(r, p, ctx); });
-          out += /^(https?:|mailto:)/i.test(href) && inner
-            ? OPEN + 'a' + href + UNIT + inner + CLOSE : inner;
+          var inner = join(kids(c, 'r').map(function (r) { return runToText(r, p, ctx); }));
+          out.push({ text: /^(https?:|mailto:)/i.test(href) && inner
+            ? OPEN + 'a' + href + UNIT + inner + CLOSE : inner, marks: [], raw: 'link' + out.length });
         } else if (c.localName === 'ins' || c.localName === 'smartTag' || c.localName === 'sdt') {
           if (c.localName === 'ins') note('tracked', 'tracked insertions (kept as plain words)');
-          Array.prototype.forEach.call(c.getElementsByTagName('w:r'), function (r) { out += runToText(r, p, ctx); });
+          Array.prototype.forEach.call(c.getElementsByTagName('w:r'), function (r) { out.push(runToText(r, p, ctx)); });
         } else if (c.localName === 'del') note('tracked', 'tracked deletions (dropped, as Word shows them accepted)');
       });
-      return out;
+      return join(out);
     }
+
+    /* Is bold this document's ordinary line? Counted over the body. */
+    var baseBold = false;
+    (function () {
+      var bold = 0, all = 0;
+      Array.prototype.forEach.call(docXml.getElementsByTagName('w:p'), function (p) {
+        if (/^(heading|title)/.test(styleName(p))) return;
+        kids(p, 'r').forEach(function (r) {
+          var len = (r.textContent || '').replace(/\s/g, '').length;
+          all += len;
+          if (on(rProp(r, p, 'b')) || on(rProp(r, p, 'bCs'))) bold += len;
+        });
+      });
+      if (all > 200 && bold / all > 0.6) {
+        baseBold = true;
+        note('basebold', 'the whole document is bold in Word (brought in as ordinary weight; headings keep theirs)');
+      }
+    }());
 
     /* The most common size in the document is "the line's own size". */
     var sizes = {};

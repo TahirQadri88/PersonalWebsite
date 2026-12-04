@@ -1424,3 +1424,8 @@ Amiri/Lotus Linotype/Al Qalam Quranic -> Arabic. Al Qalam Quranic is not served 
 A footnote reference run carries its own superscript style — apply `^` once, or the mark nests (`test/docx.mjs`
 holds this). Not kept yet and reported, never dropped quietly: colour, highlight, tables (read out as paragraphs),
 pictures (extracted, not placed).
+The first real fatwa taught three things the made-up sample could not: the whole document was bold in Word
+(bold is that file's ordinary line — over 60% of the letters bold means bold comes in as ordinary weight, and
+the report says so); Word had cut words into as many as six runs each (neighbours wearing the same marks are
+joined again); and it used Al_Mushaf and Sakkal Majalla. The base-bold and joining rules were verified on that
+file outside the suite — the fixture is too short to produce either, so `test/docx.mjs` does not guard them.
