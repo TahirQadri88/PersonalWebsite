@@ -521,7 +521,10 @@
          paragraph — (لباب التأويل، 1/150) after the words it sources. */
       if (lang === 'ar' && !cite) {
         text = text.replace(/(\([^()\u0002\u0003\u001F]*[0-9\u0660-\u0669\u06F0-\u06F9][^()\u0002\u0003\u001F]*\))([\u0003\s]*)$/,
-          function (m, ref, tail) { return OPEN + 'c' + ref + CLOSE + tail; });
+          function (m, ref, tail) {
+            var inside = ref.slice(1, -1).replace(/^[\s\u200E\u200F]+|[\s\u200E\u200F]+$/g, '');
+            return OPEN + (inside.length <= 26 ? 'k' : 'c') + '(' + inside + ')' + CLOSE + tail;
+          });
       }
       /* And a citation inside a sentence — (خزائن العرفان، البقرۃ: 278) — is
          marked as one, so the page can set every citation in one quiet

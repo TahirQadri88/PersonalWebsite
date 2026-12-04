@@ -27,7 +27,7 @@ var SIGN = tight([
   '[en] [r] ' + small('Dars e Nizami with Specialization in Hanafi Jurisprudence'),
   '[en] [r] ' + small('ACCA (Affiliate), MA Islamic Studies, Bachelors (Commerce) (UOK)'),
   '[en] [r] ' + small('Research Fellow at Dar ul Ifta AnNoor, Jamiat Ishaat Ahlus Sunnah Pakistan'),
-  '[ur] ' + small('۲۵، دسمبر ۲۰۲۴ ء بمطابق 22 جمادیٰ الاخریٰ، ۱۴۴۶ھ۔'),
+  '[ur] ' + small('۲۵، دسمبر ۲۰۲۴ ء بمطابق ۲۲ جمادیٰ الاخریٰ، ۱۴۴۶ھ۔'),
   '[en] [r] ' + small('Fatwa no. TF-2034')
 ]);
 var cut = -1;
@@ -52,4 +52,20 @@ b[answer + 1] = centre(b[answer + 1]);
 b = b.map(function (x) { return x.indexOf('هٰذا ما ظهر لى') >= 0 ? centre(x) : x; });
 /* The page's own language goes unmarked, as the importer leaves it. */
 b = b.map(function (x) { return x.replace(/^((?:## |### |> |- |\d+\. |\[fn\] )?)\[ur\] /, '$1'); });
-return b.join('\n\n');
+/* Settled with the author (he said: do it): quotation marks that opened
+   and never closed or closed and never opened, one pair in another style,
+   and «وعلی ہذا القیاس» — Arabic — in the Arabic face. The date's Western
+   22 among Urdu digits is set right in SIGN above. Each must find its
+   place, or the import stops rather than publish the text unmended. */
+var whole = b.join('\n\n');
+[
+  ['یعنی: اے ایمان والو اللہ سے', 'یعنی: ’’اے ایمان والو اللہ سے'],
+  ['لینا جائز نہیں۔', 'لینا جائز نہیں۔‘‘'],
+  ['قبول فرمائے گا ؟', 'قبول فرمائے گا؟‘‘'],
+  ['”یسر“', '’’یسر‘‘'],
+  ['وعلی ہذا القیاس', '\u0002Aوعلی ہذا القیاس\u0003']
+].forEach(function (pair) {
+  if (whole.split(pair[0]).length !== 2) throw new Error('expected exactly one: ' + pair[0] + ' (found ' + (whole.split(pair[0]).length - 1) + ')');
+  whole = whole.replace(pair[0], pair[1]);
+});
+return whole;

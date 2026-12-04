@@ -1505,3 +1505,8 @@ the date), and site-wide things outside a fatwa page (the back-link's 26px targe
 `--line`, Urdu tag sizes) — each is a change to every page and wants its own look.
 One false alarm cost ten minutes: a "hang" that was a 39 MB .docx being sent to the page as a JSON array by a
 scratch script. `setInputFiles` (what build-pages uses) takes a second.
+Then, with the author's word ("do it"): his own text mended in the Urdu fatwa — three quotation marks that opened
+or closed alone, one pair in another style, the date's Western 22 among Urdu digits, and «وعلی ہذا القیاس» set in
+the Arabic face. These live in `tools/docx-edits/<id>.js`, each one required to find its place exactly once, so
+a re-import cannot silently lose a correction the author approved. A citation closing an Arabic paragraph is
+trimmed and kept on one line like the rest.
