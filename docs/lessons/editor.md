@@ -1510,3 +1510,11 @@ or closed alone, one pair in another style, the date's Western 22 among Urdu dig
 the Arabic face. These live in `tools/docx-edits/<id>.js`, each one required to find its place exactly once, so
 a re-import cannot silently lose a correction the author approved. A citation closing an Arabic paragraph is
 trimmed and kept on one line like the rest.
+
+## Preview as published
+Each open row starts with **Preview as published**: the same builder a publish uses, from the form as it stands
+(unsaved writing included), opened in a new tab as a Blob URL. Two things the page's own CSP decides. The `<base>`
+naming its folder must come *before* the CSP `<meta>` — `base-uri 'none'` only governs what is parsed after it.
+And inline style or script is refused, so the "Preview — not published" banner is plain markup the editor then
+styles and wires through the DOM (CSSOM is not governed by CSP). The click stops at the button: the row counts any
+button pressed in it as an edit, and looking is not one. A blocked pop-up says so in the row.

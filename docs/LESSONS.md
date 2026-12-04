@@ -147,7 +147,7 @@ Holds the faces and their coverage, Urdu and Arabic setting, justification and l
 - Urdu in a left-reading column
 - Urdu and Arabic are never tracked, and an outside design skill is what made it a guard
 
-## [The editor](lessons/editor.md) — 88 lessons
+## [The editor](lessons/editor.md) — 89 lessons
 
 Holds admin.html and admin.js: the writing box and its toolbar, fields and writeRecord, drafts kept on the device, addresses and HTTPS, and what a publish sends.
 
@@ -239,6 +239,7 @@ Holds admin.html and admin.js: the writing box and its toolbar, fields and write
 - With each fault put back:
 - The guard gets its own context
 - A publish sent the whole library every time, and the Worker threw most of it away
+- Preview as published
 
 ## [Navigation and search](lessons/navigation-and-search.md) — 43 lessons
 
