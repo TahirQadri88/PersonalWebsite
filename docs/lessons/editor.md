@@ -1518,3 +1518,13 @@ naming its folder must come *before* the CSP `<meta>` — `base-uri 'none'` only
 And inline style or script is refused, so the "Preview — not published" banner is plain markup the editor then
 styles and wires through the DOM (CSSOM is not governed by CSP). The click stops at the button: the row counts any
 button pressed in it as an edit, and looking is not one. A blocked pop-up says so in the row.
+
+## A table is one block, a row to a line
+Word tables used to come in as one paragraph per cell. Now a table is ONE block whose lines each start with `|`:
+`[ur] |! head | head |` then `| cell | cell |`; `|!` opens a header row, a cell holding only `>` widens the cell
+before it (colspan), `\|` is a pipe in a cell, and a cell takes the ordinary inline marks. One mark on the row
+was chosen over Markdown's `|---|` line: a row of nothing whose width must be kept is no use on a phone. It is
+the one block whose single newlines mean something, so `readBlock` reads it before anything collapses them.
+In the box it is the divider's answer again — a `div.table-wrap` held shut (`contenteditable="false"`), kept by
+`tidy` by its class, and read back by the same `tableToText` on the box and on the page, so the round trip holds.
+Its script goes on as `lang`/`dir`, never `.urdu`. A cell merged downwards in Word comes in empty, and says so.

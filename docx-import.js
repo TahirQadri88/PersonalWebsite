@@ -9,7 +9,7 @@
    What it keeps: headings, paragraphs, lists and sub-points, direction and
    script (Urdu / Arabic / English), centre and justified lines, bold,
    italic, underline, strike, super- and subscript, larger and smaller words,
-   the two inks (red, navy) and highlight, links, footnotes. What it cannot hold yet it counts in `report` — it never
+   the two inks (red, navy) and highlight, links, footnotes, tables. What it cannot hold yet it counts in `report` — it never
    drops something without saying so.
 
    The fonts a writer used in Word are never copied. They decide the ROLE
@@ -557,6 +557,90 @@
       return t;
     }
 
+    /* A table is the editor's table block — a row to a line, cells
+       between pipes, `|!` for a header row, `|>` for a cell merged into
+       the one before (admin.js, readRows, says the whole of it). What a
+       table in Word has that the block cannot hold is said, not dropped:
+       a cell merged downwards comes in empty, a table inside a cell comes
+       in as words in that cell, and cell shading is not kept. */
+    function cellLine(head, cells) {
+      return cells.map(function (cell, i) {
+        return (i === 0 && head ? '|! ' : '| ') + cell.text.replace(/\|/g, '\\|') + ' ' +
+          new Array(Math.max(1, cell.span)).join('|> ');
+      }).join('') + '|';
+    }
+    /* Is every letter of a cell under a bold mark? Then a first row of
+       them is a header row typed by hand. Returns the words without the
+       bold, which a header cell already has. */
+    function boldOnly(t) {
+      var stack = [], out = '', outside = '';
+      for (var i = 0; i < t.length; i += 1) {
+        var ch = t.charAt(i);
+        if (ch === OPEN) {
+          var code = t.charAt(i + 1);
+          if (code === 'a') {
+            var unit = t.indexOf(UNIT, i);
+            if (unit < 0) return null;
+            stack.push('a'); out += t.slice(i, unit + 1); i = unit; continue;
+          }
+          stack.push(code); if (code !== 'b') out += ch + code; i += 1; continue;
+        }
+        if (ch === CLOSE) { if (stack.pop() !== 'b') out += ch; continue; }
+        if (stack.indexOf('b') < 0) outside += ch;
+        out += ch;
+      }
+      return /\S/.test(outside) || !/\S/.test(t) ? null : out;
+    }
+    function tableFor(tbl) {
+      var fonts = {}, words = '';
+      var rows = kids(tbl, 'tr').map(function (tr) {
+        var head = !!kid(kid(tr, 'trPr'), 'tblHeader');
+        var cells = kids(tr, 'tc').map(function (tc) {
+          var pr = kid(tc, 'tcPr');
+          var span = Number(attr(kid(pr, 'gridSpan'), 'val')) || 1;
+          var vm = kid(pr, 'vMerge');
+          var shd = kid(pr, 'shd');
+          if (shd && attr(shd, 'fill') && !/^(auto|ffffff)$/i.test(attr(shd, 'fill'))) {
+            note('cellshade', 'cell shading in tables (not kept)');
+          }
+          if (vm && attr(vm, 'val') !== 'restart') {
+            note('vmerge', 'table cells merged downwards (the lower cells come in empty)');
+            return { text: '', span: span };
+          }
+          if (tc.getElementsByTagName('w:tbl').length) note('nested', 'tables inside a table cell (their words put into the cell)');
+          var parts = [];
+          Array.prototype.forEach.call(tc.getElementsByTagName('w:p'), function (cp) {
+            var ctx = { fonts: {}, chars: 0, base: base };
+            var t = paragraphRuns(cp, ctx).replace(/\s+/g, ' ').trim();
+            Object.keys(ctx.fonts).forEach(function (f) { fonts[f] = true; });
+            if (t) parts.push(t);
+          });
+          var text = typeset(parts.join(' '));
+          words += ' ' + text.replace(/\u0002a[^\u001F]*\u001F/g, '').replace(/\u0002.|\u0003/g, '');
+          return { text: text, span: span };
+        });
+        return { head: head, cells: cells };
+      }).filter(function (r) {
+        return r.cells.some(function (c) { return /\S/.test(c.text); });
+      });
+      if (!rows.length) return null;
+      /* No header row marked in Word, but a first row set wholly in bold
+         over others that are not: that is a header row typed by hand. */
+      if (rows.length > 1 && !rows[0].head) {
+        var plain = rows[0].cells.map(function (c) { return boldOnly(c.text); });
+        var filled = rows[0].cells.filter(function (c) { return /\S/.test(c.text); }).length;
+        if (filled && plain.every(function (p, i) { return p !== null || !/\S/.test(rows[0].cells[i].text); })) {
+          rows[0].head = true;
+          rows[0].cells.forEach(function (c, i) { if (plain[i] !== null) c.text = plain[i]; });
+        }
+      }
+      /* The table reads the way its words do; Word's right-to-left table
+         flag decides only a table with no letters to go by. */
+      var lang = languageOf(words, fonts);
+      if (!lang && kid(kid(tbl, 'tblPr'), 'bidiVisual')) lang = 'ur';
+      return (lang ? '[' + lang + '] ' : '') + rows.map(function (r) { return cellLine(r.head, r.cells); }).join('\n');
+    }
+
     var blocks = [];
     var bodyEl = kid(docXml.documentElement, 'body');
     Array.prototype.forEach.call(bodyEl.children, function (el) {
@@ -572,13 +656,8 @@
           });
         });
       } else if (el.localName === 'tbl') {
-        /* The editor has no table block yet, so a table is read out cell by
-           cell as plain paragraphs rather than lost. */
-        note('table', 'tables (read out as one paragraph per cell; the table block is the next step)');
-        Array.prototype.forEach.call(el.getElementsByTagName('w:p'), function (cp) {
-          var b = blockFor(cp, paragraphRuns);
-          if (b) blocks.push(b);
-        });
+        var t = tableFor(el);
+        if (t) blocks.push(t);
       } else if (el.localName === 'sectPr') { /* page setup */ }
       else note('other:' + el.localName, 'unsupported elements: ' + el.localName);
     });

@@ -922,6 +922,7 @@
     else if (node.classList.contains('list-bullet')) state.kind = 'bullet';
     else if (node.classList.contains('list-number')) state.kind = 'number';
     else if (node.classList.contains('rule')) state.kind = 'rule';
+    else if (node.classList.contains('table-wrap')) state.kind = 'table';
     else if (node.classList.contains('footnote')) state.kind = 'footnote';
     else state.kind = 'p';
     Object.keys(SCRIPTS).forEach(function (key) {
@@ -1051,6 +1052,9 @@
     if (!block) return;
     var offset = caretOffset(block);
     var state = blockState(block);
+    /* A table is not restyled from the bar: made into a heading it would
+       be a heading holding a table's markup, which the file cannot say. */
+    if (state.kind === 'table') return;
     /* A menu says what it wants and means it. A button toggles, because
        pressing the one already on is how you take it off again. */
     state[field] = !exact && field !== 'language' && state[field] === value
@@ -1084,6 +1088,18 @@
       return;
     }
     putCaret(next, offset);
+  }
+
+  /* The writable line under a block that cannot hold a caret — a table —
+     made when there is none, as a divider does. */
+  function lineAfter(block) {
+    var after = block.nextElementSibling;
+    if (!after || after.getAttribute('contenteditable') === 'false') {
+      var made = makeBlock({ kind: 'p', language: blockState(block).language, align: '' }, null);
+      block.parentNode.insertBefore(made, block.nextSibling);
+      after = made;
+    }
+    return after;
   }
 
   /* Indent steps, where every other control on this bar sets or
@@ -1185,6 +1201,8 @@
 
   /* Re-mark one block, keeping the caret where the hand left it. */
   function turn(canvas, block, state, found) {
+    /* A table carries its script on the wrapper and is never re-made. */
+    if (state.kind === 'table') return false;
     var offset = caretOffset(block);
     state.language = found;
     var next = makeBlock(state, block.innerHTML);
@@ -1206,6 +1224,12 @@
   function splitBlock(canvas) {
     var block = caretBlock(canvas);
     if (!block) return false;
+    /* Enter beside a table goes on writing under it; the split below
+       would cut the table's rows out into a paragraph. */
+    if (block.classList.contains('table-wrap')) {
+      putCaret(lineAfter(block), 0);
+      return true;
+    }
     var selection = window.getSelection();
     if (!selection.rangeCount) return false;
     var range = selection.getRangeAt(0);
@@ -1269,6 +1293,9 @@
     var children = Array.prototype.slice.call(canvas.childNodes);
     children.forEach(function (node) {
       if (node.nodeType === 1 && BLOCK_TAG[node.tagName.toLowerCase()]) return;
+      /* A table is a `div`, which this would otherwise rebuild as a
+         paragraph of its cells' words run together. */
+      if (node.nodeType === 1 && node.classList.contains('table-wrap')) return;
       if (node.nodeType === 3 && !node.textContent.trim()) {
         /* Nothing to put a caret back into, so it goes to the end of the
            block before this one — where the words are, rather than at the
@@ -1492,6 +1519,12 @@
 
     var block = caretBlock(canvas) || canvas.firstElementChild;
     if (!block) return;
+    /* A paste never lands inside a table, nor replaces one: it goes on
+       the line under it. */
+    if (block.classList.contains('table-wrap')) {
+      block = lineAfter(block);
+      putCaret(block, 0);
+    }
     var state = blockState(block);
 
     /* A single ordinary phrase — the common case of pasting a few words
@@ -2640,6 +2673,12 @@
         blocks.push('---');
         return;
       }
+      /* A table is the same `div` in the box and on the page. */
+      if (node.classList.contains('table-wrap')) {
+        var table = tableToText(node);
+        if (table) blocks.push(table);
+        return;
+      }
       add(node, node.tagName === 'H3' ? '### '
         : node.tagName === 'H2' ? '## '
         : node.tagName === 'BLOCKQUOTE' ? '> '
@@ -2714,8 +2753,140 @@
       else break;
       block = block.slice(token[0].length);
     }
+    /* A table: after the usual tokens, every line of the block starts
+       with `|`. The one block whose single newlines mean something — a
+       line is a row — so it is the one block not run together into one
+       line. Only the script and the spacing tokens are kept on it: a
+       table has no alignment or indent of its own to give. */
+    if (kind === 'p' && isTableText(block)) {
+      return { kind: 'table', language: language, align: '', indent: '',
+               space: space, text: block, rows: readRows(block) };
+    }
     return { kind: kind, language: language, align: align, indent: indent,
              space: space, text: block };
+  }
+
+  /* ---- Tables ----------------------------------------------------------
+
+     A table is ONE block, a row to a line, cells between pipes:
+
+       [ur] |! سرخی | سرخی |
+       | خانہ | خانہ |
+       | دو خانوں پر ایک |> |
+
+     `|!` at the start of a row makes it a header row (`th`); the rows
+     that open the table that way are its `thead`. A cell that holds
+     nothing but `>` is not a cell: it widens the one before it by a
+     column (`colspan`), so the merged cell keeps its words in one place
+     and the row still counts its columns by eye. `\|` is a pipe inside a
+     cell. A cell holds the same inline marks a paragraph does.
+
+     Chosen over Markdown's `|---|` line under the header because that
+     line is a row of nothing that a person has to keep the width of,
+     and a table typed on a phone has no use for it; one mark on the row
+     itself says the same thing and cannot fall out of step. */
+  function isTableText(block) {
+    return /^\|/.test(block) && block.split('\n').every(function (line) {
+      return /^\s*\|/.test(line);
+    });
+  }
+
+  function readRows(block) {
+    return block.split('\n').map(function (line) {
+      line = line.trim();
+      var head = line.indexOf('|!') === 0;
+      if (head) line = '|' + line.slice(2);
+      var cells = [];
+      var cur = '';
+      for (var i = 1; i < line.length; i += 1) {
+        var ch = line.charAt(i);
+        if (ch === '\\' && line.charAt(i + 1) === '|') { cur += '|'; i += 1; continue; }
+        if (ch === '|') { cells.push(cur); cur = ''; continue; }
+        cur += ch;
+      }
+      /* A row whose closing pipe was left off still has its last cell. */
+      if (cur.trim()) cells.push(cur);
+      var out = [];
+      cells.forEach(function (cell) {
+        cell = cell.trim();
+        if (cell === '>' && out.length) { out[out.length - 1].span += 1; return; }
+        out.push({ text: cell === '>' ? '' : cell, span: 1 });
+      });
+      return { head: head, cells: out };
+    }).filter(function (row) { return row.cells.length; });
+  }
+
+  /* The inverse of one line of `readRows`. docx-import.js writes the same
+     shape; if one changes, so does the other. */
+  function rowLine(head, cells) {
+    return cells.map(function (cell, i) {
+      return (i === 0 && head ? '|! ' : '| ') + cell.text.replace(/\|/g, '\\|') + ' ' +
+        new Array(Math.max(1, cell.span)).join('|> ');
+    }).join('') + '|';
+  }
+
+  /* The page's table — and the box's, which differs only in being held
+     shut: `contenteditable="false"`, the divider's answer for the same
+     reason. A cell edited in place would need the caret handling every
+     block here has, inside a structure `tidy` and `caretBlock` cannot
+     see into; so in the box a table is one block that is kept whole,
+     moved round and deleted whole, and changed in the file's own text.
+     The wrapper is what scrolls sideways on a phone, so a wide table
+     never widens the page. The script goes on as `lang` and `dir`, not
+     as `.urdu`: that class brings a size and an alignment of its own. */
+  function tableHtml(b, pad, flat) {
+    var attrs = ' class="table-wrap' + (b.space && SPACE[b.space] ? ' ' + SPACE[b.space] : '') + '"';
+    if (b.language && SCRIPTS[b.language]) {
+      attrs += ' lang="' + b.language + '" dir="' + SCRIPTS[b.language].dir + '"';
+    }
+    if (flat) attrs += ' contenteditable="false" aria-label="Table"';
+    var rows = b.rows || [];
+    var heads = 0;
+    while (heads < rows.length && rows[heads].head) heads += 1;
+    function row(r, inHead) {
+      var tag = r.head ? 'th' : 'td';
+      return pad + '    <tr>' + r.cells.map(function (cell) {
+        return '<' + tag + (inHead ? ' scope="col"' : '') +
+          (cell.span > 1 ? ' colspan="' + cell.span + '"' : '') + '>' +
+          inlineToHtml(cell.text) + '</' + tag + '>';
+      }).join('') + '</tr>';
+    }
+    var out = [pad + '<div' + attrs + '>', pad + '  <table class="post-table">'];
+    if (heads) {
+      out.push(pad + '  <thead>');
+      rows.slice(0, heads).forEach(function (r) { out.push(row(r, true)); });
+      out.push(pad + '  </thead>');
+    }
+    if (heads < rows.length) {
+      out.push(pad + '  <tbody>');
+      rows.slice(heads).forEach(function (r) { out.push(row(r, false)); });
+      out.push(pad + '  </tbody>');
+    }
+    out.push(pad + '  </table>', pad + '</div>');
+    return out.join('\n');
+  }
+
+  /* And back, from either shape: the box's and the page's are the same
+     table, so one reader serves both, as `htmlToBody` needs. */
+  function tableToText(node) {
+    var table = node.querySelector('table');
+    if (!table) return '';
+    var lead = '';
+    var lang = node.getAttribute('lang');
+    if (lang && SCRIPTS[lang]) lead += '[' + lang + '] ';
+    Object.keys(SPACE).forEach(function (key) {
+      if (node.classList.contains(SPACE[key])) lead += '[s' + key + '] ';
+    });
+    var lines = Array.prototype.map.call(table.rows, function (tr) {
+      var cells = Array.prototype.map.call(tr.cells, function (cell) {
+        return { text: inlineToText(cell).trim().replace(/\s+/g, ' '), span: Math.max(1, cell.colSpan || 1) };
+      });
+      var head = tr.cells.length > 0 && Array.prototype.every.call(tr.cells, function (cell) {
+        return cell.tagName === 'TH';
+      });
+      return cells.length ? rowLine(head, cells) : '';
+    }).filter(Boolean);
+    return lines.length ? lead + lines.join('\n') : '';
   }
 
   /* A post's words with every mark stripped — the same parse bodyToHtml
@@ -2723,7 +2894,17 @@
   function plainTextFromBody(text) {
     return String(text || '')
       .split(/\n\s*\n/)
-      .map(function (raw) { return withoutMarks(readBlock(raw).text); })
+      .map(function (raw) {
+        var b = readBlock(raw);
+        /* A table's words without its pipes: a search for a word in a
+           cell should find it, and a pipe is nobody's word. */
+        if (b.kind === 'table') {
+          return b.rows.map(function (r) {
+            return r.cells.map(function (c) { return withoutMarks(c.text); }).join(' ');
+          }).join(' ');
+        }
+        return withoutMarks(b.text);
+      })
       .filter(Boolean)
       .join(' ');
   }
@@ -2867,6 +3048,12 @@
         out.push(pad + (flat
           ? '<p class="rule" contenteditable="false" aria-label="Divider"><br></p>'
           : '<hr>'));
+        i += 1;
+        continue;
+      }
+
+      if (b.kind === 'table') {
+        out.push(tableHtml(b, pad, flat));
         i += 1;
         continue;
       }

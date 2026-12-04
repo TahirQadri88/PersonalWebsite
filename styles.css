@@ -4086,6 +4086,52 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
      the page's own. */
 .post-body.is-ruling.urdu > p.latin.align-right { text-align: right; }
 .post-body.is-ruling.latin > p.arabic.align-left { text-align: left; }
+/* A table in a piece — a ruling's comparison of two things, a chart of
+   terms. The wrapper is what scrolls sideways when a table is wider than
+   a phone, so the page itself never does; a cell keeps a few words'
+   width (`min-width`) rather than crushing Nastaliq to a word a line,
+   and the wrapper scrolls instead. Hairlines and
+   the warm ground for the header row, both tokens with a night value of
+   their own, and no colour of its own. The script comes as `lang`, not as
+   `.urdu` — that class brings a size and an edge — so the face and the
+   body size are given here: Urdu at the Urdu piece's 21px and leading,
+   Arabic at the Arabic piece's. Cells start at the reading edge. */
+.post-body .table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+.post-table {
+  border-collapse: collapse;
+  min-width: 100%;
+  color: var(--ink-body);
+  font-size: 0.94em;
+  line-height: 1.55;
+}
+.post-table th,
+.post-table td {
+  border: 1px solid var(--line);
+  padding: 0.45em 0.75em;
+  min-width: 5em;
+  text-align: start;
+  vertical-align: top;
+}
+.post-table th {
+  background: var(--paper-warm);
+  color: var(--ink);
+  font-weight: 600;
+}
+.post-body .table-wrap:lang(ur) .post-table {
+  font-family: var(--font-urdu);
+  font-size: 21px;
+  line-height: 1.95;
+}
+.post-body .table-wrap:lang(ar) .post-table {
+  font-family: var(--font-arabic);
+  font-size: 21px;
+  line-height: 1.9;
+}
+.post-body .table-wrap:lang(en) .post-table { font-family: var(--font-display); font-size: 16px; line-height: 1.6; }
 /* A ruling read on its page still has a signed original to hand over. */
 .post-files { margin-top: 36px; }
 .post-body mark { background: var(--mark-ground); color: inherit; padding: 0 0.15em; border-radius: 2px; }
