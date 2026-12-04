@@ -1475,3 +1475,8 @@ related-fatwa lists and coloured header bars — this is a library, and one grou
 tint vanished the second time the page was built. `:has()` inside `:has()` is invalid and drops the whole rule
 silently — the first version of the panel CSS did nothing and looked as though it worked on the page that had
 no list. In a ruling `.ink-gold` keeps its colour only on a centred line.
+Then, asked for: every citation in one colour. The importer marks a citation wherever it finds one — a bracket
+holding a number and a word, in a sentence or closing a passage (mark `c`, `.cite`) — and the page sets them all
+in the site's green, a step smaller (more inside a large Arabic passage). A citation paragraph in a ruling takes
+the same green. Centred Arabic uses `text-wrap: pretty` so its last line is not one word alone (`balance` stops
+at six lines in Chromium).

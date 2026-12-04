@@ -454,14 +454,26 @@
         (/^\s*[(\[].*[)\]][\s.\u06D4]*$/.test(bare) || /^Reference\s*:/i.test(bare));
       if (cite) {
         text = text.replace(/\u0002[ls]/g, '\u0002b').replace(/\u0002b([^\u0002\u0003]*)\u0003/g, '$1');
-        if (quote) text = OPEN + 's' + text + CLOSE;
+        if (quote) text = OPEN + 'c' + text + CLOSE;
         else if (!numId || numId === '0') prefix = '[fn] ';
       }
       /* The same for a citation that closes an Arabic passage in its own
          paragraph — (لباب التأويل، 1/150) after the words it sources. */
       if (lang === 'ar' && !cite) {
         text = text.replace(/(\([^()\u0002\u0003\u001F]*[0-9\u0660-\u0669\u06F0-\u06F9][^()\u0002\u0003\u001F]*\))([\u0003\s]*)$/,
-          function (m, ref, tail) { return OPEN + 's' + ref + CLOSE + tail; });
+          function (m, ref, tail) { return OPEN + 'c' + ref + CLOSE + tail; });
+      }
+      /* And a citation inside a sentence — (خزائن العرفان، البقرۃ: 278) — is
+         marked as one, so the page can set every citation in one quiet
+         colour. Brackets holding a number and a word; a mark may sit whole
+         inside them, never half. */
+      if (!cite) {
+        text = text.replace(/\(((?:[^()\u0002\u0003\u001F]|\u0002[^a][^()\u0002\u0003\u001F]*\u0003)*)\)/g, function (m, inner, at, all) {
+          var words = inner.replace(/\u0002.|\u0003/g, '');
+          if (words.length < 6 || !/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(words) || !/[A-Za-z\u0600-\u06FF]{2}/.test(words)) return m;
+          if (all.slice(Math.max(0, at - 2), at) === OPEN + 'c') return m;
+          return OPEN + 'c' + m + CLOSE;
+        });
       }
       var tokens = '';
       if (lang) tokens += '[' + lang + '] ';

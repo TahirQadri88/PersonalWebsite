@@ -4025,6 +4025,14 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
 /* A ruling is long and argued step by step; its Urdu paragraphs sit a
    little closer than an essay's. */
 .post-body.is-ruling.urdu > p:not(.latin):not(.space-below):not(.space-tight):not(.in-question) { margin-bottom: 1em; }
+/* Every citation in one quiet colour — the site's green, which is ink and
+   has a night value — and a step smaller, so a reader's eye can pass over
+   the sources or go straight to them. In a sentence, at the foot of a
+   quoted passage, or as a note under one: the same colour. */
+.post-body .cite { color: var(--moss); font-size: 0.88em; }
+/* Inside a quoted Arabic passage the type is larger, so the step down is too. */
+.post-body .arabic .cite { font-size: 0.74em; }
+.post-body.is-ruling > .footnote { color: var(--moss); }
 /* A citation under the passage it cites: close to it, no rule above it —
    in an essay the rule parts the notes from the piece; in a ruling a
    citation follows nearly every passage. */
