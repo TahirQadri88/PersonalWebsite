@@ -4014,6 +4014,14 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
 /* A ruling is long and argued step by step; its Urdu paragraphs sit a
    little closer than an essay's. */
 .post-body.is-ruling.urdu > p:not(.latin):not(.space-below):not(.space-tight):not(.in-question) { margin-bottom: 1em; }
+/* A citation under the passage it cites: close to it, no rule above it —
+   in an essay the rule parts the notes from the piece; in a ruling a
+   citation follows nearly every passage. */
+.post-body.is-ruling > :not(.footnote) + .footnote {
+  margin-top: -0.4em;
+  padding-top: 0;
+  border-top: 0;
+}
 /* A ruling read on its page still has a signed original to hand over. */
 .post-files { margin-top: 36px; }
 .post-body mark { background: var(--mark-ground); color: inherit; padding: 0 0.15em; border-radius: 2px; }

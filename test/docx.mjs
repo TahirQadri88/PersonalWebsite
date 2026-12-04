@@ -26,13 +26,13 @@ const blocks = out.text.split(/\n\n/);
 const count = (re) => (out.text.match(re) || []).length;
 
 check('the title, vowelled Arabic words, is a centred Arabic heading', /^## \[ar\] \[c\] /.test(blocks[0]));
-check('a justified paragraph keeps [j]', blocks.some(b => /^\[ur\] \[j\] /.test(b)));
+check('a justified paragraph keeps [j]', blocks.some(b => /^\[j\] /.test(b)));
 check('Arabic is told apart from Urdu', blocks.some(b => /^\[ar\] /.test(b)));
 check('bold, italic, underline, strike all come through',
   ['b', 'i', 'u', '~'].every(m => out.text.includes('\u0002' + m)));
 check('sub- and superscript come through', out.text.includes('\u0002_2\u0003') && out.text.includes('\u0002^2\u0003'));
 check('the footnote mark is ONE superscript, not nested', count(/\u0002\^\u0002\^/g) === 0 && out.text.includes('\u0002^1\u0003'));
-check('exactly one footnote block, numbered 1', count(/^\[fn\] /gm) === 1 && /^\[fn\] \[ur\] 1 /m.test(out.text));
+check('exactly one footnote block, numbered 1', count(/^\[fn\] /gm) === 1 && /^\[fn\] 1 /m.test(out.text));
 check('a numbered list of three with one sub-point', count(/^1\. /gm) === 3 && count(/\[i1\]/g) === 1);
 check('the table is read out, not lost', out.text.includes('اسی کی طرف منسوب') && out.text.includes('علت'));
 check('red words take the red ink and a highlight is kept', out.text.includes('\u0002r') && out.text.includes('\u0002h'));

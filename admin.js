@@ -2417,6 +2417,10 @@
     r: { open: '<span class="ink-gold">', close: '</span>' },
     n: { open: '<span class="ink-moss">', close: '</span>' },
     h: { open: '<mark>', close: '</mark>' },
+    /* An Arabic phrase inside an Urdu or English line: the verse and its
+       translation in one paragraph. The class is the one common.js already
+       writes for an Arabic title inside an English description. */
+    A: { open: '<span class="arabic-inline" lang="ar" dir="rtl">', close: '</span>' },
     /* The codes are the characters every markup language already uses
        for these three, which is the only reason to prefer one letter
        over another here: nobody has to remember an arbitrary mapping to
@@ -2444,6 +2448,7 @@
     if (el.classList.contains('ink-gold')) return 'r';
     if (el.classList.contains('ink-moss')) return 'n';
     if (tag === 'MARK') return 'h';
+    if (el.classList.contains('arabic-inline')) return 'A';
     return '';
   }
 
@@ -5410,6 +5415,9 @@
           writing.setText(result.text);
           markDirty();
           wordReport.textContent = 'Imported ' + result.blocks + ' paragraphs from ' + file.name + '.' +
+            (result.language && result.language !== (record.language || 'en')
+              ? ' This file reads as ' + result.language + ' but the record’s Language is ' + (record.language || 'en') + ' — set Language to match, or its lines will take the wrong face.'
+              : '') +
             (result.report.length ? ' Not kept:' : ' Everything in it was kept.');
           if (result.report.length) {
             var list = el('ul');

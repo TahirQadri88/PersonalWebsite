@@ -101,7 +101,7 @@
     [/jameel|noori|nastaleeq|nastaliq|mehr/i, 'ur'],
     [/aslam/i, 'heading'],
     [/qalam|quran|mushaf/i, 'quran'],
-    [/amiri|lotus|traditional arabic|naskh|scheherazade|sakkal|majalla|arial|times new roman/i, 'ar']
+    [/amiri|lotus|traditional arabic|naskh|scheherazade|sakkal|majalla/i, 'ar']
   ];
   function roleOf(font) {
     for (var i = 0; i < FONT_ROLE.length; i += 1) if (FONT_ROLE[i][0].test(font || '')) return FONT_ROLE[i][1];
@@ -109,8 +109,8 @@
   }
   /* Letters that exist in Urdu and not in Arabic: ٹ ڈ ڑ ں ے ھ ک گ چ پ ژ ہ ۃ ۓ and Urdu digits. */
   /* ک and ہ are left out on purpose: Arabic typed on an Urdu keyboard is full of them. */
-  var URDU_ONLY = /[\u0679\u0688\u0691\u06BA\u06D2\u06AF\u0686\u067E\u0698\u06D3]/;
-  var URDU_WORD = / (\u06A9\u06CC|\u06A9\u06D2|\u06A9\u0627|\u06C1\u06D2|\u06C1\u06CC\u06BA|\u0645\u06CC\u06BA|\u0627\u0648\u0631|\u0633\u06D2|\u06A9\u0648|\u0646\u06D2|\u0635\u0627\u062D\u0628|\u0645\u0641\u062A\u06CC) /;
+  var URDU_ONLY = /[\u0679\u0688\u0691\u06BA\u06BE\u06D2\u06AF\u0686\u067E\u0698\u06D3]/;
+  var URDU_WORD = / (\u06A9\u06CC|\u06A9\u06D2|\u06A9\u0627|\u06C1\u06D2|\u06C1\u06CC\u06BA|\u0645\u06CC\u06BA|\u0627\u0648\u0631|\u0633\u06D2|\u06A9\u0648|\u0646\u06D2|\u0635\u0627\u062D\u0628|\u0645\u0641\u062A\u06CC|\u06CC\u0639\u0646\u06CC|\u0627\u0633|\u06CC\u06C1|\u06A9\u06C1|\u062A\u0648|\u06C1\u0648) /;
   var HARAKAT = /[\u064B-\u0652\u0670]/g;
   var ARABIC_SCRIPT = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/g;
   var LATIN = /[A-Za-z]/g;
@@ -294,17 +294,56 @@
       /* A fatwa typed wholly in bold is not emphasising anything: bold is
          its ordinary line, and it comes in as ordinary. */
       if (baseBold) marks = marks.filter(function (m) { return m !== 'b'; });
-      return { text: out, marks: marks };
+      /* An Arabic phrase inside an Urdu or English line — a verse and its
+         translation in one paragraph — keeps the Arabic face. Known by its
+         font, or by being vowelled; never if it has an Urdu letter or word. */
+      var plain = out.replace(HARAKAT, '');
+      var letters = (plain.match(ARABIC_SCRIPT) || []).length;
+      var vowelled = (out.match(HARAKAT) || []).length > letters * 0.12;
+      var arabicRun = letters >= 4 && (role === 'ar' || role === 'quran' || vowelled) &&
+        !URDU_ONLY.test(out) && !URDU_WORD.test(' ' + plain.replace(/[^\u0600-\u06FF]+/g, ' ') + ' ');
+      var weak = letters > 0 && !/[A-Za-z]/.test(out) && !URDU_ONLY.test(out) &&
+        !URDU_WORD.test(' ' + plain.replace(/[^\u0600-\u06FF]+/g, ' ') + ' ');
+      return { text: out, marks: marks, ar: arabicRun, weak: weak, letters: letters,
+               arFont: role === 'ar' || role === 'quran' };
     }
 
     /* Word cuts one phrase into many runs — a word typed, then corrected,
        is three. Neighbours that wear the same marks are one run again, and
        a space between two marked runs belongs to them. */
-    function join(segs) {
+    function join(segs, inlineArabic) {
+      if (inlineArabic) {
+        /* Word cuts a vowelled phrase into pieces too small to judge alone;
+           a piece that could be Arabic and follows Arabic is Arabic. Then a
+           lone vowelled word — an Urdu word with its zabar written — is not
+           a quotation, and goes back to the line's own face. */
+        var live = segs.filter(Boolean);
+        var flag = live.map(function (g) { return !!g.ar; });
+        var prev = false;
+        live.forEach(function (g, i) {
+          if (!/\S/.test(g.text)) return;
+          if (!flag[i] && prev && g.weak) flag[i] = true;
+          prev = flag[i];
+        });
+        var i = 0;
+        while (i < live.length) {
+          if (!flag[i]) { i += 1; continue; }
+          var j = i, total = 0, font = false;
+          while (j < live.length && (flag[j] || !/\S/.test(live[j].text))) {
+            if (flag[j]) { total += live[j].letters || 0; font = font || live[j].arFont; }
+            j += 1;
+          }
+          if (total < 8 && !font) for (var k = i; k < j; k += 1) flag[k] = false;
+          i = j;
+        }
+        segs = live.map(function (g, n) { return { text: g.text, marks: g.marks, raw: g.raw, ar: flag[n] }; });
+      }
       var merged = [];
       segs.forEach(function (g) {
         if (!g) return;
         var last = merged[merged.length - 1];
+        var marks = inlineArabic && g.ar ? g.marks.concat(['A']) : g.marks;
+        g = { text: g.text, marks: marks, raw: g.raw };
         var key = g.raw || g.marks.join('');
         if (last && (last.key === key || !/\S/.test(g.text))) { last.text += g.text; return; }
         merged.push({ text: g.text, key: key, marks: g.marks });
@@ -334,6 +373,7 @@
           Array.prototype.forEach.call(c.getElementsByTagName('w:r'), function (r) { out.push(runToText(r, p, ctx)); });
         } else if (c.localName === 'del') note('tracked', 'tracked deletions (dropped, as Word shows them accepted)');
       });
+      ctx.segs = out;
       return join(out);
     }
 
@@ -403,12 +443,32 @@
         var kind = (lists[numId] || {})[lvl || '0'] === 'bullet' ? '- ' : '1. ';
         prefix = kind;
       }
-      var lang = languageOf(text.replace(/[\u0002\u0003\u001F]/g, ''), ctx.fonts);
+      var bare = text.replace(/\u0002a[^\u001F]*\u001F/g, '').replace(/\u0002.|\u0003/g, '');
+      var lang = languageOf(bare, ctx.fonts);
+      if (lang && lang !== 'ar' && ctx.segs) text = join(ctx.segs, true).replace(/\s+/g, ' ').trim();
+      /* A citation — a whole paragraph in brackets with a volume, a page or
+         a number in it, or one that says "Reference:" — is the quiet
+         register here as everywhere on this site: a footnote, or, inside a
+         quoted passage, its small line. Never larger than what it cites. */
+      var cite = !heading && bare.length > 20 && /[0-9\u0660-\u0669\u06F0-\u06F9]/.test(bare) &&
+        (/^\s*[(\[].*[)\]][\s.\u06D4]*$/.test(bare) || /^Reference\s*:/i.test(bare));
+      if (cite) {
+        text = text.replace(/\u0002[ls]/g, '\u0002b').replace(/\u0002b([^\u0002\u0003]*)\u0003/g, '$1');
+        if (quote) text = OPEN + 's' + text + CLOSE;
+        else if (!numId || numId === '0') prefix = '[fn] ';
+      }
+      /* The same for a citation that closes an Arabic passage in its own
+         paragraph — (لباب التأويل، 1/150) after the words it sources. */
+      if (lang === 'ar' && !cite) {
+        text = text.replace(/(\([^()\u0002\u0003\u001F]*[0-9\u0660-\u0669\u06F0-\u06F9][^()\u0002\u0003\u001F]*\))([\u0003\s]*)$/,
+          function (m, ref, tail) { return OPEN + 's' + ref + CLOSE + tail; });
+      }
       var tokens = '';
       if (lang) tokens += '[' + lang + '] ';
       var jc = attr(pProp(p, 'jc'), 'val');
       if (jc === 'center') tokens += '[c] ';
-      else if (jc === 'both' || jc === 'distribute') tokens += '[j] ';
+      /* Justified English on a phone is rivers of white; Urdu keeps it. */
+      else if ((jc === 'both' || jc === 'distribute') && lang !== 'en') tokens += '[j] ';
       else if (jc && jc !== 'left' && jc !== 'start' && jc !== 'right' && jc !== 'end') { /* unknown */ }
       if (prefix === '- ' || prefix === '1. ') {
         if (lvl === '1' || Number(lvl) >= 1) tokens += Number(lvl) >= 2 ? '[i2] ' : '[i1] ';
@@ -478,7 +538,18 @@
       var im = report.images[i];
       if (im.path && zip.has(im.path)) images.push({ n: im.n, name: im.path.split('/').pop(), bytes: await zip.bytes(im.path) });
     }
+    /* The language most of the piece is in goes unmarked, as it does in
+       everything typed into the editor: the page says it once. A mark on
+       every paragraph set each at its "other script" size and gap — an
+       English paragraph at 15px beside a list at 17. */
+    var weight = { ur: 0, ar: 0, en: 0 };
+    var HEAD = /^((?:## |### |> |- |\d+\. |\[fn\] )?)\[(ur|ar|en)\] /;
+    blocks.forEach(function (b) { var m = b.match(HEAD); if (m) weight[m[2]] += b.length; });
+    var main = Object.keys(weight).sort(function (a, b) { return weight[b] - weight[a]; })[0];
+    blocks = blocks.map(function (b) { var m = b.match(HEAD); return m && m[2] === main ? b.replace(HEAD, '$1') : b; });
+
     return {
+      language: main,
       text: blocks.join('\n\n'),
       images: images,
       report: Object.keys(report.counts).map(function (k) { return report.counts[k]; }),
