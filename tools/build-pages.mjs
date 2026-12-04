@@ -39,6 +39,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 4333);
 const ALL_CARDS = process.argv.includes('--cards');
 const CONTENT = process.argv.includes('--content');
+/* --docx <id>=<file.docx>   import a Word file into that record's writing
+                             before the pages are built — the same button
+                             the editor has, pressed for you.
+   --edit <id>=<file.js>     a function body `(text) => text` run on what
+                             the import produced, for what only a person
+                             can settle (the order of floating text boxes). */
+const pairs = (flag) => process.argv.flatMap((a, i) => a === flag ? [process.argv[i + 1].split(/=(.*)/s).slice(0, 2)] : []);
+const DOCX = pairs('--docx');
+const EDITS = Object.fromEntries(pairs('--edit'));
 
 const require = createRequire(join(ROOT, 'test', 'package.json'));
 let chromium;
@@ -83,6 +92,38 @@ try {
   } catch (e) {} })();`);
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${PORT}/admin.html`, { waitUntil: 'load' });
+  for (const [id, file] of DOCX) {
+    const row = page.locator('.admin-row').filter({ has: page.locator('.word-import') });
+    /* Open rows until the one for this id shows its Word button. */
+    const opened = await page.evaluate((want) => {
+      for (const r of document.querySelectorAll('.admin-row')) {
+        r.open = true; r.dispatchEvent(new Event('toggle'));
+        const idField = [...r.querySelectorAll('input')].find((i) => i.value === want);
+        if (idField) { r.setAttribute('data-docx-target', '1'); return true; }
+        r.open = false;
+      }
+      return false;
+    }, id);
+    if (!opened) { console.error('no record with id ' + id + ' in content.js'); process.exit(1); }
+    const target = page.locator('.admin-row[data-docx-target]');
+    await target.locator('.word-import').waitFor({ timeout: 10000 });
+    if (EDITS[id]) {
+      const source = await readFile(resolve(EDITS[id]), 'utf8');
+      await page.evaluate((src) => {
+        const edit = new Function('text', src);
+        const real = window.DocxImport._real || window.DocxImport.convert;
+        window.DocxImport._real = real;
+        window.DocxImport.convert = (buf) => real(buf).then((r) => { r.text = edit(r.text); r.blocks = r.text.split(/\n\n/).length; return r; });
+      }, source);
+    }
+    page.once('dialog', (d) => d.accept());
+    await target.locator('.word-import input[type=file]').setInputFiles(resolve(file));
+    await page.waitForFunction(() => /Imported|could not|no words|not a Word/.test(
+      document.querySelector('.admin-row[data-docx-target] .word-report').textContent), null, { timeout: 120000 });
+    console.log(id + ': ' + (await target.locator('.word-report').innerText()).replace(/\n+/g, '\n  ') + '\n');
+    await page.evaluate(() => document.querySelector('.admin-row[data-docx-target]').removeAttribute('data-docx-target'));
+    void row;
+  }
   await page.click('#export');
   await page.waitForSelector('#out-pages section', { timeout: 30000 });
   await page.waitForFunction(

@@ -25,7 +25,7 @@ function check(name, ok) { console.log((ok ? 'ok   ' : 'FAIL ') + name); if (!ok
 const blocks = out.text.split(/\n\n/);
 const count = (re) => (out.text.match(re) || []).length;
 
-check('the title is a centred Urdu heading', /^## \[ur\] \[c\] /.test(blocks[0]));
+check('the title, vowelled Arabic words, is a centred Arabic heading', /^## \[ar\] \[c\] /.test(blocks[0]));
 check('a justified paragraph keeps [j]', blocks.some(b => /^\[ur\] \[j\] /.test(b)));
 check('Arabic is told apart from Urdu', blocks.some(b => /^\[ar\] /.test(b)));
 check('bold, italic, underline, strike all come through',
@@ -35,8 +35,9 @@ check('the footnote mark is ONE superscript, not nested', count(/\u0002\^\u0002\
 check('exactly one footnote block, numbered 1', count(/^\[fn\] /gm) === 1 && /^\[fn\] \[ur\] 1 /m.test(out.text));
 check('a numbered list of three with one sub-point', count(/^1\. /gm) === 3 && count(/\[i1\]/g) === 1);
 check('the table is read out, not lost', out.text.includes('اسی کی طرف منسوب') && out.text.includes('علت'));
-check('what was not kept is reported: colour, highlight, table, page break',
-  ['colour', 'highlight', 'tables', 'page breaks'].every(w => out.report.some(l => l.includes(w))));
+check('red words take the red ink and a highlight is kept', out.text.includes('\u0002r') && out.text.includes('\u0002h'));
+check('what was not kept is reported: table, page break',
+  ['tables', 'page breaks'].every(w => out.report.some(l => l.includes(w))));
 
 if (failed) { console.log(failed + ' failed'); process.exit(1); }
 console.log('all passed');

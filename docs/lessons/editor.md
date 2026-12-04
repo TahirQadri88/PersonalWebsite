@@ -1429,3 +1429,20 @@ The first real fatwa taught three things the made-up sample could not: the whole
 the report says so); Word had cut words into as many as six runs each (neighbours wearing the same marks are
 joined again); and it used Al_Mushaf and Sakkal Majalla. The base-bold and joining rules were verified on that
 file outside the suite — the fixture is too short to produce either, so `test/docx.mjs` does not guard them.
+
+## A ruling with its words on the page: a post that sits among the rulings
+The first fatwa published from Word (insurance, Urdu and English, December 2024) is a record in `rulings` that
+carries `page:` — so the editor treats it as writing, `buildPost` builds it, and it still lists under Fatāwā.
+`buildPost` learned two things for it: a record's `files` are printed as buttons after the writing (the signed,
+sealed PDF is the original and the page is its text), and a record with no category goes back to the rulings,
+not to "All posts". The steps, for the next one:
+`node tools/build-pages.mjs --content --docx <id>=<file.docx> [--edit <id>=tools/docx-edits/<id>.js]`,
+then `node tools/build-pages.mjs` once more plainly (the import stamps `updated`, and fatawa/index.html is built
+before that), then the two sitemap lines, then `node tools/check.mjs`.
+What the second and third real files taught: an English fatwa kept ALL its evidence in floating text boxes —
+dropped whole by the first importer — and Word stores them in an order that is not the page's; they come in as
+quotations and their order is settled by a person against the PDF (the `--edit` file). Arabic typed on an Urdu
+keyboard is full of ک ی ہ, so those letters cannot mean "Urdu"; Urdu is known by its own letters or its small
+words, and a vowelled passage is Arabic. Jameel Noori draws ﷺ at U+FDD0, a non-character; it is rewritten to
+U+FDFA. Word's red and navy become the site's gold and green (`.ink-gold`, `.ink-moss`), never new colours.
+The signed PDFs are scans: nothing in them can be compared by machine, only read.

@@ -21,6 +21,7 @@
   /* Gold has two values: one that passes contrast on cream,
      one that passes on the dark green. Never swap them. */
   --gold-on-light: #86601f;
+  --mark-ground: rgba(232, 200, 90, 0.45);
   --gold-on-dark: #e8c882;
   --gold-rule: #b8863a;
 
@@ -2372,6 +2373,7 @@ details[open] > summary .toggle { transform: rotate(45deg); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --header-veil: rgba(23, 33, 28, 0.95);
+    --mark-ground: rgba(232, 200, 90, 0.28);
     --card-veil: rgba(34, 45, 39, 0.96);
     --fade-from: rgb(23, 33, 28);
     --fade-to: rgba(23, 33, 28, 0);
@@ -2471,6 +2473,7 @@ details[open] > summary .toggle { transform: rotate(45deg); }
 
 :root[data-theme="dark"] {
     --header-veil: rgba(23, 33, 28, 0.95);
+    --mark-ground: rgba(232, 200, 90, 0.28);
     --card-veil: rgba(34, 45, 39, 0.96);
     --fade-from: rgb(23, 33, 28);
     --fade-to: rgba(23, 33, 28, 0);
@@ -3939,6 +3942,14 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
    straight through. */
 .post-body .text-small { font-size: 0.85em; }
 .post-body .text-large { font-size: 1.2em; }
+/* The two inks a ruling is written with — the site's gold and green, never
+   Word's red and navy — and a highlight. --gold and --moss are ink tokens
+   that already change at night. */
+.post-body .ink-gold { color: var(--gold); }
+.post-body .ink-moss { color: var(--moss); }
+/* A ruling read on its page still has a signed original to hand over. */
+.post-files { margin-top: 36px; }
+.post-body mark { background: var(--mark-ground); color: inherit; padding: 0 0.15em; border-radius: 2px; }
 .post-body u,
 .writing-canvas u {
   text-decoration: underline;

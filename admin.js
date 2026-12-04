@@ -247,7 +247,7 @@
 
   function recordSignature(entry) {
     var title = entry.category ? entry.category.title
-      : isPost(entry) ? 'Posts, Notes & Reflections' : 'Islamic rulings';
+      : 'Islamic rulings';
     var body = bodies[entry.record.id];
     /* The category's title is in here because a card is drawn with it —
        renaming a category has to redraw the cards under it. */
@@ -2410,6 +2410,13 @@
     u: { open: '<u>', close: '</u>' },
     s: { open: '<span class="text-small">', close: '</span>' },
     l: { open: '<span class="text-large">', close: '</span>' },
+    /* Two inks and a highlight, which is what the fatawa use in Word: a
+       dark red for the headings inside a ruling and the Arabic it quotes,
+       a navy for names. Here they are the site's own two inks — its gold
+       and its green — which already have a night value each. */
+    r: { open: '<span class="ink-gold">', close: '</span>' },
+    n: { open: '<span class="ink-moss">', close: '</span>' },
+    h: { open: '<mark>', close: '</mark>' },
     /* The codes are the characters every markup language already uses
        for these three, which is the only reason to prefer one letter
        over another here: nobody has to remember an arbitrary mapping to
@@ -2434,6 +2441,9 @@
     if (tag === 'A') return 'a';
     if (el.classList.contains('text-small')) return 's';
     if (el.classList.contains('text-large')) return 'l';
+    if (el.classList.contains('ink-gold')) return 'r';
+    if (el.classList.contains('ink-moss')) return 'n';
+    if (tag === 'MARK') return 'h';
     return '';
   }
 
@@ -2933,8 +2943,10 @@
       : record.description || record.descriptionUr;
     var scriptClass = record.language === 'ur' ? 'urdu' : record.language === 'ar' ? 'arabic' : 'latin';
     var pretty = site.formatDate(record.date);
-    var categoryTitle = entry.category ? entry.category.title : 'Posts, Notes & Reflections';
-    var categoryId = entry.category ? entry.category.id : POSTS_CATEGORY;
+    /* A record with no category is a ruling — rulings sit beside the
+       categories, not in one — and a ruling with a page is read here. */
+    var categoryTitle = entry.category ? entry.category.title : 'Islamic rulings';
+    var categoryId = entry.category ? entry.category.id : 'rulings';
     /* The same piece in the other language, if there is one. Two entries
        with two ids, because each is a page to be read rather than a file
        to be picked — so the only thing joining them is this field, and a
@@ -3084,8 +3096,28 @@
          running the wrong way — the bug common.js had already fixed for
          the pages it builds, still here in the one place that writes a
          file. */
+      /* A ruling whose words are on the page still has its signed and
+         sealed original, and that is a file. Same buttons a work's page
+         has, by the same helper, with the paths climbed out of posts/. */
+      (function () {
+        if (!(record.files || []).length) return null;
+        var forPage = Object.assign({}, record, {
+          files: record.files.map(function (file) {
+            var next = Object.assign({}, file);
+            if (!site.isOffsite(file.url)) next.url = '../' + file.url;
+            if (file.preview && !site.isOffsite(file.preview)) next.preview = '../' + file.preview;
+            return next;
+          })
+        });
+        var buttons = site.fileLinks(forPage, 'button');
+        return buttons
+          ? '        <div class="work-page-files post-files" id="work-page-files">' + buttons + '</div>'
+          : null;
+      })(),
       (record.tags || []).length ? '        ' + site.tagMarkup(record) : null,
-      '        <p class="post-foot"><a class="text-link" href="../index.html#' + e(categoryId) + '">← All posts</a></p>',
+      entry.category
+        ? '        <p class="post-foot"><a class="text-link" href="../index.html#' + e(categoryId) + '">← All posts</a></p>'
+        : '        <p class="post-foot"><a class="text-link" href="../fatawa/index.html">← All rulings</a></p>',
       '      </article>',
       '    </main>',
       '',
@@ -3835,7 +3867,7 @@
       if (post && (!entry.record.page || bodies[entry.record.id] === undefined)) return;
       var categoryTitle = entry.category
         ? entry.category.title
-        : post ? 'Posts, Notes & Reflections' : 'Islamic rulings';
+        : 'Islamic rulings';
       out.push({ record: entry.record, categoryTitle: categoryTitle, entry: entry });
     });
     return out;

@@ -40,6 +40,8 @@ tools/check.mjs  the library's consistency check — plain Node, under a second;
 tools/slim-pdf.sh  cuts a PDF's embedded fonts to what it draws; replaces it only if the text,
                  pages and ink are unchanged (needs pikepdf, fonttools, poppler, gs, imagemagick)
 tools/build-pages.mjs  writes every generated page as admin.html would (needs test/'s Playwright)
+                 `--docx <id>=<file.docx>` imports a Word file into that record first;
+                 tools/docx-edits/<id>.js holds what a person settled for that import
 posts/         one HTML file per post — the writing is the page, not a download
 works/         one HTML file per work and fatwa — written by admin.html
 apps/          one HTML file per app — built from fields, not written

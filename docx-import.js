@@ -9,7 +9,7 @@
    What it keeps: headings, paragraphs, lists and sub-points, direction and
    script (Urdu / Arabic / English), centre and justified lines, bold,
    italic, underline, strike, super- and subscript, larger and smaller words,
-   links, footnotes. What it cannot hold yet it counts in `report` — it never
+   the two inks (red, navy) and highlight, links, footnotes. What it cannot hold yet it counts in `report` — it never
    drops something without saying so.
 
    The fonts a writer used in Word are never copied. They decide the ROLE
@@ -108,7 +108,10 @@
     return '';
   }
   /* Letters that exist in Urdu and not in Arabic: ٹ ڈ ڑ ں ے ھ ک گ چ پ ژ ہ ۃ ۓ and Urdu digits. */
-  var URDU_ONLY = /[ٹڈڑںےھکگچپژہۃۓ۰-۹]/;
+  /* ک and ہ are left out on purpose: Arabic typed on an Urdu keyboard is full of them. */
+  var URDU_ONLY = /[\u0679\u0688\u0691\u06BA\u06D2\u06AF\u0686\u067E\u0698\u06D3]/;
+  var URDU_WORD = / (\u06A9\u06CC|\u06A9\u06D2|\u06A9\u0627|\u06C1\u06D2|\u06C1\u06CC\u06BA|\u0645\u06CC\u06BA|\u0627\u0648\u0631|\u0633\u06D2|\u06A9\u0648|\u0646\u06D2|\u0635\u0627\u062D\u0628|\u0645\u0641\u062A\u06CC) /;
+  var HARAKAT = /[\u064B-\u0652\u0670]/g;
   var ARABIC_SCRIPT = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/g;
   var LATIN = /[A-Za-z]/g;
 
@@ -117,7 +120,14 @@
     var latin = (text.match(LATIN) || []).length;
     if (!arabic && !latin) return '';
     if (latin > arabic) return 'en';
-    if (URDU_ONLY.test(text)) return 'ur';
+    /* Urdu first, by what only Urdu has: its own letters, or one of the
+       small words every Urdu sentence is built on (vowel marks set aside —
+       a heading may carry them). Then a vowelled or Naskh-set passage is
+       Arabic, whatever keyboard typed it. */
+    var bare = ' ' + text.replace(HARAKAT, '').replace(/[^\u0600-\u06FF]+/g, ' ') + ' ';
+    if (URDU_ONLY.test(text) || URDU_WORD.test(bare)) return 'ur';
+    if ((text.match(HARAKAT) || []).length > arabic * 0.12) return 'ar';
+    if (fonts.quran && !fonts.ur) return 'ar';
     /* A Jameel/Mehr run decides a paragraph the letters alone cannot. */
     if (fonts.ur && !fonts.ar) return 'ur';
     return fonts.ar || fonts.quran ? 'ar' : 'ur';
@@ -211,7 +221,12 @@
       var out = '';
       Array.prototype.forEach.call(r.children, function (c) {
         var n = c.localName;
-        if (n === 't') out += c.textContent;
+        if (n === 't') {
+          /* Jameel Noori draws ﷺ at U+FDD0, which Unicode reserves as "not a
+             character" — every other face shows a box there. */
+          if (c.textContent.indexOf('\uFDD0') >= 0) note('salawat', 'ﷺ signs typed with a Jameel-only code (rewritten as the standard ﷺ)');
+          out += c.textContent.replace(/\uFDD0/g, '\uFDFA');
+        }
         else if (n === 'tab') out += '\t';
         else if (n === 'br') {
           if (attr(c, 'type') === 'page') note('pagebreak', 'page breaks (ignored)');
@@ -239,7 +254,7 @@
       var role = roleOf(font);
       ctx.fonts[role || 'other'] = true;
       if (role === 'quran') note('quranfont', 'words in a Quranic font, ' + font + ' (set in Amiri — that font is not on the site)');
-      if (font && !role) note('font:' + font, 'words in "' + font + '" (set in the site face for their language)');
+      if (font && !role && /[\u0600-\u06FF]/.test(out)) note('font:' + font, 'words in "' + font + '" (set in the site face for their language)');
 
       var marks = [];
       var bold = on(rProp(r, p, 'b')) || on(rProp(r, p, 'bCs')) || role === 'heading';
@@ -260,11 +275,18 @@
         else if (step <= -3) marks.push('s');
       }
       var color = attr(rProp(r, p, 'color'), 'val');
-      if (color && !/^(auto|000000)$/i.test(color)) note('colour', 'coloured words (colour not kept yet)');
+      if (color && /^[0-9a-f]{6}$/i.test(color) && !/^000000$/.test(color)) {
+        var cr = parseInt(color.slice(0, 2), 16), cg = parseInt(color.slice(2, 4), 16), cb = parseInt(color.slice(4, 6), 16);
+        /* The site has two inks. A red-leaning colour takes the red, a
+           blue-leaning one the navy; anything else is said, not guessed. */
+        if (cr > cg + 40 && cr > cb + 40) marks.push('r');
+        else if (cb > cr + 40 && cb >= cg) marks.push('n');
+        else if (Math.max(cr, cg, cb) > 60) note('colour', 'words in a colour the site has no ink for (#' + color + ', brought in as ordinary ink)');
+      }
       var hl = attr(rProp(r, p, 'highlight'), 'val');
       var shd = rProp(r, p, 'shd');
       if ((hl && hl !== 'none') || (shd && attr(shd, 'fill') && !/^auto$/i.test(attr(shd, 'fill')))) {
-        note('highlight', 'highlighted words (highlight not kept yet)');
+        marks.push('h');
       }
       ctx.chars += out.length;
       if (/^\[picture \d+\]$/.test(out) || kid(r, 'footnoteReference')) marks = [];
@@ -345,7 +367,25 @@
     var defaults = styleDoc && styleDoc.getElementsByTagName('w:docDefaults')[0];
     if (!base && defaults) base = Number(attr(kid(kid(kid(defaults, 'rPrDefault'), 'rPr'), 'sz'), 'val')) || 0;
 
-    function blockFor(p, bodyOf) {
+    /* A text box is where these fatawa keep their evidence — the verse,
+       the hadith, the passage quoted. Word stores each box twice (a new
+       form and an old one for old readers); the first is read and the copy
+       left. Its paragraphs come in as quotations, after the line the box
+       was anchored to. */
+    function boxesOf(p) {
+      var all = Array.prototype.slice.call(p.getElementsByTagName('w:txbxContent'));
+      var fresh = all.filter(function (b) {
+        for (var a = b.parentNode; a && a !== p; a = a.parentNode) if (a.localName === 'Fallback') return false;
+        return true;
+      });
+      /* Not a box inside a box: the outer one reads its own paragraphs. */
+      return (fresh.length ? fresh : all).filter(function (b) {
+        for (var a = b.parentNode; a && a !== p; a = a.parentNode) if (a.localName === 'txbxContent') return false;
+        return true;
+      });
+    }
+
+    function blockFor(p, bodyOf, quote) {
       var ctx = { fonts: {}, chars: 0, base: base,
                   heading: /^(heading|title|عنوان)/.test(styleName(p)) };
       var text = bodyOf(p, ctx).replace(/\s+/g, function (m) { return m.indexOf('\t') >= 0 ? ' ' : ' '; }).trim();
@@ -355,7 +395,8 @@
       var lvl = attr(kid(pProp(p, 'numPr'), 'ilvl'), 'val');
       var numId = attr(kid(pProp(p, 'numPr'), 'numId'), 'val');
       var heading = /^(heading|title|عنوان)/.test(name);
-      if (heading) {
+      if (quote) prefix = '> ';
+      else if (heading) {
         var h = Number((name.match(/\d+/) || [1])[0]);
         prefix = name.indexOf('title') === 0 || h <= 2 ? '## ' : '### ';
       } else if (numId && numId !== '0') {
@@ -381,6 +422,14 @@
       if (el.localName === 'p') {
         var b = blockFor(el, paragraphRuns);
         if (b) blocks.push(b);
+        var found = boxesOf(el);
+        if (found.length > 1) note('boxorder', 'text boxes floating beside one line (brought in as quotations in the order Word stores them — check their order against the printed page)', found.length);
+        found.forEach(function (box) {
+          kids(box, 'p').forEach(function (bp) {
+            var q = blockFor(bp, paragraphRuns, true);
+            if (q) blocks.push(q);
+          });
+        });
       } else if (el.localName === 'tbl') {
         /* The editor has no table block yet, so a table is read out cell by
            cell as plain paragraphs rather than lost. */
@@ -410,7 +459,6 @@
 
     if (zip.has('word/comments.xml')) note('comments', 'Word comments (not imported)');
     if (zip.has('word/header1.xml') || zip.has('word/header2.xml')) note('header', 'page headers and footers (not imported)');
-    if (/<w:txbxContent/.test(await zip.text('word/document.xml'))) note('textbox', 'text boxes (not imported)');
 
     var images = [];
     for (var i = 0; i < report.images.length; i += 1) {
