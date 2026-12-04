@@ -784,6 +784,7 @@
    does. It came down from 3.2em with the Urdu leading, and the page's
    own rule is in section 11 of styles.css beside the reasoning. */
 .writing-canvas > .space-below { margin-bottom: 2.6em; }
+.writing-canvas > .space-tight { margin-bottom: 0.1em; }
 
 /* The kept-draft offer. It sits below the writing rather than above it:
    the box already holds what a publish would send, and this is a question

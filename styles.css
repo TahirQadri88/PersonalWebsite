@@ -3446,6 +3446,13 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
    beside it at the same weight by coming later, and so it cannot
    reach a block inside a list item. */
 .post-body > .space-below { margin-bottom: 2.6em; }
+/* A line that belongs with the one under it: a name and its degrees. The
+   longer selectors are the ones that set a paragraph's ordinary gap. */
+.post-body > .space-tight,
+.post-body.urdu > p.space-tight:not(.latin):not(.space-below),
+.post-body.arabic > p.space-tight:not(.latin):not(.space-below),
+.post-body.urdu > .arabic.space-tight,
+.post-body > .urdu.space-tight { margin-bottom: 0.1em; }
 .post-body.urdu > .space-below,
 .post-body > .urdu.space-below { margin-bottom: 2.6em; }
 
@@ -3947,6 +3954,32 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
    that already change at night. */
 .post-body .ink-gold { color: var(--gold); }
 .post-body .ink-moss { color: var(--moss); }
+/* A ruling's evidence. A fatwa quotes a verse, its translation, a hadith,
+   its reference — a dozen quotations in a row — and the bar that marks one
+   quotation in an essay became a stripe down the whole page. Here a run of
+   quotations is ONE passage: no bar, set in from both sides, a hairline
+   where the run begins and where it ends, the way a journal sets a block
+   quotation. The Arabic stands centred and in the page's own ink. */
+.post-body.is-ruling blockquote,
+.post-body.is-ruling.urdu blockquote:not(.latin),
+.post-body.is-ruling.arabic blockquote:not(.latin) {
+  border: 0;
+  margin: 0;
+  padding: 0.45em 1.1em;
+  color: var(--ink-body);
+}
+.post-body.is-ruling > :not(blockquote) + blockquote {
+  margin-top: 1.4em;
+  padding-top: 1.1em;
+  border-top: 1px solid var(--line);
+}
+.post-body.is-ruling > blockquote:has(+ :not(blockquote)),
+.post-body.is-ruling > blockquote:last-child {
+  margin-bottom: 1.4em;
+  padding-bottom: 1.1em;
+  border-bottom: 1px solid var(--line);
+}
+.post-body.is-ruling blockquote.arabic { text-align: center; color: var(--ink); }
 /* A ruling read on its page still has a signed original to hand over. */
 .post-files { margin-top: 36px; }
 .post-body mark { background: var(--mark-ground); color: inherit; padding: 0 0.15em; border-radius: 2px; }

@@ -1450,3 +1450,15 @@ The homepage suite then read the new text and held it to the house style, which 
 now curls quotes and apostrophes and closes the space before ، ۔ ؛ (marks only, and it reports how many lines);
 the Fatāwā page linked every ruling to works/<id>.html whatever its `page` said; and a ruling card alone on the
 last row is as tall as its own content only, so an Urdu ruling wants both descriptions like its neighbours.
+
+## A ruling's evidence is one passage, and a signature is one block
+Reported on the first fatwa page: "the quotation has a line on its side, almost everywhere". An essay's
+quotation bar, repeated on thirty-four quotation paragraphs in a row, is a stripe down the page. On a ruling
+(`.post-body.is-ruling`, written by buildPost when the record has no category) a run of quotations has no bar:
+it is set in from both sides with a hairline where the run begins and ends, Arabic centred, in the page's ink.
+Nothing is moved — the fatwa's own sequence is the sequence; that was asked for in so many words.
+Then: "the name and the degrees under it — look at the spacing, look at the size". Seven paragraphs a full gap
+apart is not a signature. `[st]` (`space-tight`, the opposite of `[sb]`) says a line belongs with the one under
+it; the name is bold, what stands under it is a step smaller. The same for an attester and his institution.
+`.space-tight` must outrank the rule that gives an Urdu paragraph its ordinary gap, which carries two `:not()`s.
+The attestations on the page are the signed PDF's five, read from the scan — the Word file had kept two.

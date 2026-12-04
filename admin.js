@@ -2660,7 +2660,10 @@
      328px phone. Written as `[i1]`/`[i2]`, which is why the token loop
      below had to learn a digit — every other token is two letters. */
   var INDENT = { 1: 'indent-1', 2: 'indent-2' };
-  var SPACE = { b: 'space-below' };
+  /* `t` is the opposite of `b`: this line belongs with the one under it —
+     a name and the degrees beneath it, an attester and his institution —
+     and a paragraph's gap between them reads as two separate things. */
+  var SPACE = { b: 'space-below', t: 'space-tight' };
 
   function readBlock(raw) {
     var block = String(raw || '').trim();
@@ -3086,7 +3089,9 @@
          card on the homepage, the meta description, the sharing tags and
          the structured data above. */
       '',
-      '        <div class="post-body ' + scriptClass + '" id="post-body" lang="' + e(record.language || 'en') + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">',
+      /* `is-ruling` when the piece sits among the rulings: a fatwa quotes
+         its evidence passage after passage, and is set for that. */
+      '        <div class="post-body ' + scriptClass + (entry.category ? '' : ' is-ruling') + '" id="post-body" lang="' + e(record.language || 'en') + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">',
       bodyToHtml(bodies[record.id], 10),
       '        </div>',
       '',
