@@ -413,7 +413,20 @@
       if (prefix === '- ' || prefix === '1. ') {
         if (lvl === '1' || Number(lvl) >= 1) tokens += Number(lvl) >= 2 ? '[i2] ' : '[i1] ';
       }
-      return prefix + tokens + text;
+      return prefix + tokens + typeset(text);
+    }
+
+    /* The house's typography, which a typewriter habit in Word does not
+       have: curled quotes and apostrophes, and no space before an Urdu or
+       Arabic comma, full stop or semicolon. Marks, never wording. */
+    function typeset(t) {
+      var before = t;
+      t = t.replace(/\s+([\u0003]*)([\u060C\u06D4\u061B])/g, '$1$2');
+      t = t.replace(/([A-Za-z\u00C0-\u024F])'([A-Za-z])/g, '$1\u2019$2');
+      t = t.replace(/(^|[\s(\[\u0002-\u0003\u2014])"(?=\S)/g, '$1\u201C').replace(/"/g, '\u201D');
+      t = t.replace(/(^|[\s(\[])'(?=\S)/g, '$1\u2018').replace(/'/g, '\u2019');
+      if (t !== before) note('typeset', 'lines whose quotes or comma spacing were set in the house style (marks only, no wording)');
+      return t;
     }
 
     var blocks = [];
@@ -452,7 +465,7 @@
         if (t) parts.push({ t: t, lang: languageOf(t.replace(/[\u0002\u0003\u001F]/g, ''), ctx.fonts) });
       });
       if (!parts.length) return;
-      var text = parts.map(function (x) { return x.t; }).join(' ');
+      var text = typeset(parts.map(function (x) { return x.t; }).join(' '));
       var lang = parts[0].lang;
       blocks.push('[fn] ' + (lang ? '[' + lang + '] ' : '') + (i + 1) + ' ' + text);
     });

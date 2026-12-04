@@ -4298,7 +4298,7 @@
           inLanguage: ruling.language || 'en',
           genre: site.recordKind(ruling) || undefined,
           description: ruling.description || undefined,
-          url: base + 'works/' + ruling.id + '.html'
+          url: base + (ruling.page || 'works/' + ruling.id + '.html')
         };
       })
     });
@@ -4322,7 +4322,7 @@
            builds its rows from. Without it the page would have to be read
            back out of the markup, and a list built from rendered HTML is
            a second opinion about what a record says. */
-        '          <a class="ruling" href="' + e('../works/' + ruling.id + '.html') + '"' +
+        '          <a class="ruling" href="' + e('../' + (ruling.page || 'works/' + ruling.id + '.html')) + '"' +
           ' data-id="' + e(ruling.id) + '"' +
           ' data-search="' + e(words) + '" data-skeleton="' + e(site.skeleton(words)) + '">',
         '            <div class="ruling-body">',

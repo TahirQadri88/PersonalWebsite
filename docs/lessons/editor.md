@@ -1446,3 +1446,7 @@ keyboard is full of ک ی ہ, so those letters cannot mean "Urdu"; Urdu is known
 words, and a vowelled passage is Arabic. Jameel Noori draws ﷺ at U+FDD0, a non-character; it is rewritten to
 U+FDFA. Word's red and navy become the site's gold and green (`.ink-gold`, `.ink-moss`), never new colours.
 The signed PDFs are scans: nothing in them can be compared by machine, only read.
+The homepage suite then read the new text and held it to the house style, which is what it is for: the importer
+now curls quotes and apostrophes and closes the space before ، ۔ ؛ (marks only, and it reports how many lines);
+the Fatāwā page linked every ruling to works/<id>.html whatever its `page` said; and a ruling card alone on the
+last row is as tall as its own content only, so an Urdu ruling wants both descriptions like its neighbours.
