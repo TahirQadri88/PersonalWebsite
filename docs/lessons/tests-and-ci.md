@@ -167,3 +167,13 @@ Pages → Source set to GitHub Actions, which only the owner could do.
 The browser suites deliberately do not gate the deploy. They take minutes,
 and an author publishing from a phone should not wait on them; they run
 on every push and say red or green beside it.
+
+## The suites run on GitHub; a page is checked by reading it
+The day the first fatwa was imported from Word had about fifteen local suite runs — an hour of the author
+waiting — and the faults that went live were Arabic in the wrong face, a citation larger than its text, uneven
+sizes. All three suites were green throughout: no test reads a page. Asked, fairly, whether the tests were the
+reason for slow and sloppy work. They were the reason for slow; the sloppy was publishing a page after looking at
+its top and its end. So: `test.yml` already runs both suites on every push to any branch — push and read the
+result instead of running them locally; and `tools/look.mjs` lays a whole page out as sheets of columns, to be
+read before the page is called done. `tools/build-pages.mjs --docx` now does the import, the second build and
+the sitemap line in one command, each of which was once a hand step and each of which was once forgotten.

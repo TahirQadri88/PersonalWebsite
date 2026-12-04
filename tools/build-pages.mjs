@@ -38,7 +38,8 @@ import { createRequire } from 'node:module';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 4333);
 const ALL_CARDS = process.argv.includes('--cards');
-const CONTENT = process.argv.includes('--content');
+/* An import edits a record, so content.js is rewritten with it. */
+const CONTENT = process.argv.includes('--content') || process.argv.includes('--docx');
 /* --docx <id>=<file.docx>   import a Word file into that record's writing
                              before the pages are built — the same button
                              the editor has, pressed for you.
@@ -180,4 +181,30 @@ try {
 } finally {
   await browser.close();
   server.close();
+}
+
+/* After an import, the two things that used to be done by hand and were
+   forgotten once each: the sitemap line for a page that is new, and a
+   second, plain build — the import stamps `updated` on the record, and
+   fatawa/index.html is built before that stamp exists. */
+if (DOCX.length) {
+  const content = await readFile(join(ROOT, 'content.js'), 'utf8');
+  let sitemap = await readFile(join(ROOT, 'sitemap.xml'), 'utf8');
+  const base = (content.match(/baseUrl:\s*"([^"]+)"/) || [])[1];
+  const today = new Date().toISOString().slice(0, 10);
+  const added = [];
+  for (const [id] of DOCX) {
+    const at = content.indexOf('id: "' + id + '"');
+    const page = at < 0 ? null : (content.slice(at, at + 3000).match(/\n\s+page:\s*"([^"]+)"/) || [])[1];
+    if (!base || !page || sitemap.includes('/' + page + '<')) continue;
+    sitemap = sitemap.replace('</urlset>', '  <url>\n    <loc>' + base.replace(/\/+$/, '') + '/' + page + '</loc>\n    <lastmod>' + today +
+      '</lastmod>\n    <changefreq>yearly</changefreq>\n    <priority>0.8</priority>\n  </url>\n</urlset>');
+    added.push(page);
+  }
+  if (added.length) { await writeFile(join(ROOT, 'sitemap.xml'), sitemap); console.log('\nsitemap.xml: added ' + added.join(', ')); }
+  console.log('\nsecond pass, so every page is built from the record as it now stands:');
+  const { spawnSync } = await import('node:child_process');
+  const again = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit' });
+  if (again.status) process.exit(again.status);
+  console.log('\nNow READ the page:  node tools/look.mjs ' + DOCX.map(([id]) => 'posts/' + id + '.html').join(' '));
 }

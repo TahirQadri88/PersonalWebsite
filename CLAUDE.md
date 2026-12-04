@@ -40,8 +40,10 @@ tools/check.mjs  the library's consistency check — plain Node, under a second;
 tools/slim-pdf.sh  cuts a PDF's embedded fonts to what it draws; replaces it only if the text,
                  pages and ink are unchanged (needs pikepdf, fonttools, poppler, gs, imagemagick)
 tools/build-pages.mjs  writes every generated page as admin.html would (needs test/'s Playwright)
-                 `--docx <id>=<file.docx>` imports a Word file into that record first;
-                 tools/docx-edits/<id>.js holds what a person settled for that import
+                 `--docx <id>=<file.docx> [--edit <id>=tools/docx-edits/<id>.js]` publishes a
+                 Word file as that record's page in ONE command: import, pages, sitemap line
+tools/look.mjs   a whole page at phone width as sheets of four columns, to be READ before
+                 it is called done (`--night` for the dark theme)
 posts/         one HTML file per post — the writing is the page, not a download
 works/         one HTML file per work and fatwa — written by admin.html
 apps/          one HTML file per app — built from fields, not written
@@ -164,17 +166,32 @@ Each line is the rule; the reasoning is in `docs/lessons/` under the same name
 
 ## Testing — what to run and when
 
-**While editing, do not run the suites at all.** Make the change, then run the
-one suite for the files you touched, ONCE, at the end, before you push. A run
-is three to five minutes. Fifteen runs is an afternoon, and that has happened.
+**The two browser suites run on GitHub, on every push to any branch, side by
+side** (`.github/workflows/test.yml`). So the ordinary way to test is: push the
+branch, carry on working, and read the result
+(`gh api repos/TahirQadri88/PersonalWebsite/commits/<sha>/check-runs`).
+**Do not run `test/editor.mjs` or `test/homepage.mjs` locally as a routine.**
+Each is three to five minutes of the author waiting. Run one locally only to
+debug a failure CI reported, or once before a merge when CI has not answered.
+One afternoon had fifteen local runs, and the faults that reached the live site
+that day were ones no test can see.
+
+**What a test cannot see, look at.** After any change to how a page reads —
+an import, a text fix, CSS — run `node tools/look.mjs <page>` (add `--night`)
+and READ every column before saying it is done. It takes a minute. A page is
+not checked by its top and its end.
+
+**Always, because it takes a second:** `node tools/check.mjs`, and
+`node test/docx.mjs` after touching the importer.
 
 **Proving a guard by restoring its fault is OPTIONAL and costs a full run
-each.** Do it where the guard protects something subtle, or when asked — not
-for every assertion by reflex. When it is skipped, say so: an unproved guard
-may be a guard that cannot fail.
+each.** Do it where the guard protects something subtle, or when asked. When it
+is skipped, say so: an unproved guard may be a guard that cannot fail.
 
 **A flake is not the task.** If an unrelated assertion goes red once and passes
-on a re-run, write it down and carry on. Do not stop to fix it unless asked.
+on a re-run, write it down and carry on.
+
+Which suite covers what, for reading a CI failure or debugging one:
 
 | If you changed | Run |
 | --- | --- |
