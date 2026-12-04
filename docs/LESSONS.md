@@ -239,6 +239,7 @@ Holds admin.html and admin.js: the writing box and its toolbar, fields and write
 - With each fault put back:
 - The guard gets its own context
 - A publish sent the whole library every time, and the Worker threw most of it away
+- A picture is a block, its bytes wait in memory, and its size is read back off the page
 
 ## [Navigation and search](lessons/navigation-and-search.md) — 43 lessons
 
