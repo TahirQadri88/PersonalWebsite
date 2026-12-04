@@ -192,6 +192,25 @@ does not wait to be asked.
 - In the reply, name which skills were used and what each one found.
 - A skill does not replace looking: `node tools/look.mjs <page>` and reading
   every column still comes last.
+- **Search before assuming.** At the start of a piece of work, search the
+  author's skills by keyword (`SearchSkills`: the kind of work, "typography",
+  "colour", "motion", "audit"…) as well as reading the session's list. The table
+  above is a floor, not the list.
+
+## Standing rule — several agents at once
+
+The author has asked for this in so many words: **do not do in a row what can
+be done side by side.** When a task splits into parts that do not wait on each
+other, give them to three, four or five agents in one go (the Agent tool, all
+launched in the same message) and gather the results.
+
+- Good splits: an audit by discipline (type / colour / layout), one page each,
+  one suite each, research on separate sites, a fix and its independent check.
+- Each agent gets what it needs to work cold: the page, the command
+  (`node tools/look.mjs …`), the skill to load, and exactly what to report.
+- Audits are read-only; edits to the SAME file stay with one hand. Two agents
+  editing `styles.css` at once is a merge by accident.
+- Not for a one-line fix: an agent starts cold and costs more than the fix.
 
 ## Testing — what to run and when
 
