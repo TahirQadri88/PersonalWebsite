@@ -5529,6 +5529,13 @@
         .replace(/<title>/i, '<title>Preview · ')
         .replace(/(<body[^>]*>)/i, '$1\n    ' + banner);
 
+      /* A picture added in this tab has no file on the server until the
+         publish sends it, so the page's `../files/media/…` would be a
+         broken image. The preview draws it from the bytes held here. */
+      Object.keys(pendingMedia).forEach(function (mediaPath) {
+        var data = 'data:' + mediaType(mediaPath) + ';base64,' + pendingMedia[mediaPath].base64;
+        html = html.split('src="../' + mediaPath + '"').join('src="' + data + '"');
+      });
       var url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       var win = window.open(url, '_blank');
       if (!win) {
