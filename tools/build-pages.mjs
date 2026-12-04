@@ -13,6 +13,9 @@
                or every card with --cards. A card is a canvas JPEG and a
                different Chromium encodes the same drawing to different
                bytes, so rewriting them all is a choice, not a default.
+               files/media/<id>/<name>.(jpg|png|webp) — the pictures a
+               --docx import placed in a post. Offered only while they
+               are new, so always written.
    Reports:    a content.js that differs from the one the editor writes.
                It is rewritten only with --content: the editor's writer
                keeps only the fields it knows (writeRecord in admin.js),
@@ -64,7 +67,7 @@ if (!chromium) {
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.xml': 'application/xml',
-  '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
 
 const adminSource = await readFile(join(ROOT, 'admin.js'), 'utf8');
@@ -138,7 +141,8 @@ try {
       .filter((s) => s.querySelector('textarea'))
       .map((s) => [s.querySelector('h3').textContent.trim(), s.querySelector('textarea').value]),
     cards: [...document.querySelectorAll('button[data-base64]')]
-      .map((b) => [b.getAttribute('data-download'), b.getAttribute('data-base64')])
+      .map((b) => [b.getAttribute('data-path') || 'files/cards/' + b.getAttribute('data-download'),
+                   b.getAttribute('data-base64')])
   }));
   console.log(out.summary + '\n');
 
@@ -161,8 +165,15 @@ try {
     await put(path, text);
   }
   let cardsKept = 0;
-  for (const [name, b64] of out.cards) {
-    const path = 'files/cards/' + name;
+  for (const [path, b64] of out.cards) {
+    if (/^files\/media\/[a-z0-9-]+\/[a-z0-9-]+\.(jpg|png|webp)$/.test(path)) {
+      await put(path, Buffer.from(b64, 'base64'));
+      continue;
+    }
+    if (!/^files\/cards\/[A-Za-z0-9-]+\.jpg$/.test(path)) {
+      console.log('  skipped an unexpected path: ' + path);
+      continue;
+    }
     if (!ALL_CARDS && existsSync(join(ROOT, path))) { cardsKept++; continue; }
     await put(path, Buffer.from(b64, 'base64'));
   }

@@ -147,9 +147,7 @@ Holds the faces and their coverage, Urdu and Arabic setting, justification and l
 - Urdu in a left-reading column
 - Urdu and Arabic are never tracked, and an outside design skill is what made it a guard
 
-## [The editor](lessons/editor.md) — 89 lessons
-
-Holds admin.html and admin.js: the writing box and its toolbar, fields and writeRecord, drafts kept on the device, addresses and HTTPS, and what a publish sends.
+## [The editor](lessons/editor.md) — 96 lessons
 
 - A block's script may not disagree with the words in it, and "nobody chose this" is not the same as "Enter made this"
 - tidy runs on every keystroke, so it has to carry the caret
@@ -239,7 +237,14 @@ Holds admin.html and admin.js: the writing box and its toolbar, fields and write
 - With each fault put back:
 - The guard gets its own context
 - A publish sent the whole library every time, and the Worker threw most of it away
+- Word import reads the .docx, and fonts only name a role
+- A ruling with its words on the page: a post that sits among the rulings
+- A ruling's evidence is one passage, and a signature is one block
+- The question stands on its own ground — decided after looking at four fatwa sites
+- The audit by three hands, and what it changed
 - Preview as published
+- A table is one block, a row to a line
+- A picture is a block, its bytes wait in memory, and its size is read back off the page
 
 ## [Navigation and search](lessons/navigation-and-search.md) — 43 lessons
 

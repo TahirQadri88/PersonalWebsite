@@ -3966,6 +3966,38 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
    straight through. */
 .post-body .text-small { font-size: 0.85em; }
 .post-body .text-large { font-size: 1.2em; }
+/* A picture inside the writing — a seal, a stamp, a signature, a line of
+   calligraphy. Centred unless the block says an edge. The img carries its
+   own width and height, so it is never drawn larger than it was made (a
+   small seal stays small) and only ever narrowed to fit the column. No
+   ground, no border, no shadow: a see-through PNG shows the page behind
+   it, by day and at night, rather than sitting on a white card. The
+   caption's face follows its language (`:lang`, so a caption with no
+   mark of its own reads in the post's), never `.urdu`, which brings a
+   size and an alignment of its own. */
+.post-body .post-figure { margin-inline: 0; }
+.post-body .post-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.post-body .post-figure.align-left img { margin-left: 0; margin-right: auto; }
+.post-body .post-figure.align-right img { margin-left: auto; margin-right: 0; }
+.post-body .post-figure figcaption,
+.post-body .post-figure .figure-caption {
+  display: block;
+  margin-top: 0.55em;
+  color: var(--muted);
+  font-size: 0.8em;
+  line-height: 1.6;
+  text-align: center;
+}
+.post-body .post-figure.align-left :is(figcaption, .figure-caption) { text-align: left; }
+.post-body .post-figure.align-right :is(figcaption, .figure-caption) { text-align: right; }
+.post-body .post-figure :is(figcaption, .figure-caption):lang(ur) { font-family: var(--font-urdu); line-height: 2; }
+.post-body .post-figure :is(figcaption, .figure-caption):lang(ar) { font-family: var(--font-arabic); line-height: 1.9; }
+.post-body .post-figure :is(figcaption, .figure-caption):lang(en) { font-family: var(--font-ui); }
 /* The two inks a ruling is written with — the site's gold and green, never
    Word's red and navy — and a highlight. --gold and --moss are ink tokens
    that already change at night. */

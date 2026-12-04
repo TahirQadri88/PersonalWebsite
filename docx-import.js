@@ -244,7 +244,9 @@
           var rid = blip && (blip.getAttribute('r:embed'));
           var target = rid && rels[rid] ? rels[rid].target : '';
           report.images.push({ n: imageNo, path: target ? 'word/' + target.replace(/^\//, '').replace(/^word\//, '') : '' });
-          note('image', 'pictures (extracted, not placed — stamps, seals and calligraphy need the file upload step)');
+          /* Not reported here: the editor puts each picture where this
+             placeholder stands (placeWordPictures in admin.js) and names
+             only the ones a browser could not draw. */
           out += '[picture ' + imageNo + ']';
         }
       });

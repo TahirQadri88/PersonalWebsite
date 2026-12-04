@@ -1528,3 +1528,13 @@ the one block whose single newlines mean something, so `readBlock` reads it befo
 In the box it is the divider's answer again — a `div.table-wrap` held shut (`contenteditable="false"`), kept by
 `tidy` by its class, and read back by the same `tableToText` on the box and on the page, so the round trip holds.
 Its script goes on as `lang`/`dir`, never `.urdu`. A cell merged downwards in Word comes in empty, and says so.
+## A picture is a block, its bytes wait in memory, and its size is read back off the page
+`[c] ![caption](files/media/<id>/<name>.png)` is a block of its own: a `figure` with width and height on the page, a
+non-editable `p.post-figure` in the box (the divider's shape again), tapped for its caption. Insert picture and a Word
+import both shrink in the browser (1600px long side; PNG if any pixel is see-through, since a seal on a JPEG's white
+card shows at night; else JPEG 0.85, stepping down until base64 ≤ 500,000) and hold it in `pendingMedia` until a
+publish sends it beside the page that names it. The markup carries no size, so `mediaSizes` is filled when a picture
+is added and when a published `img` is read back — without that a rebuild would drop the width and height. Not kept
+on the device: a draft restored after a reload names a picture that never left the tab. EMF/WMF cannot be drawn by
+a browser; the import leaves `[picture N]` where it stood and names the file. Verified by a throwaway script (insert,
+Files…, publish capture, read back, export again: identical); `test/editor.mjs` has no picture guard yet.
