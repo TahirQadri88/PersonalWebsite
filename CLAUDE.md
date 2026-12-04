@@ -164,6 +164,35 @@ Each line is the rule; the reasoning is in `docs/lessons/` under the same name
 - Run a suite several times before believing a flake is fixed, and apply a fault,
   run, and restore in one command so nothing else is editing the file.
 
+## Standing rule — use the skills, every time
+
+The author has said this more than once: **when a skill exists for the kind of
+work in hand, load it BEFORE doing the work, not after a fault is reported.**
+Measuring by hand and judging by eye alone is how a page went live with Arabic
+in the wrong face and a citation larger than its text. This is not optional and
+does not wait to be asked.
+
+| The work touches | Load first (Skill tool) |
+| --- | --- |
+| Type: a face, a size, line-height, Urdu Nastaliq / Arabic Naskh, a pairing | `anthropic-skills:typography-master` |
+| Colour: an ink, a ground, contrast, day and night values | `anthropic-skills:ui-color-palette-designer` |
+| Layout, spacing, touch targets, how a screen reads on a phone | `anthropic-skills:apple-hig-designer` |
+| A new page design, a redesign, a visual direction to choose between | `design` (Claude Design), with `artifact-design` |
+| Before a merge that changes JS or CSS | `code-review`; `simplify` for cleanups |
+| The editor, the Worker, anything that takes input or holds a key | `anthropic-skills:vibe-app-security-audit`, `security-review` |
+| A Word file, a PDF | `anthropic-skills:docx`, `anthropic-skills:pdf` |
+
+- More than one row usually applies — a fatwa page is type AND colour AND
+  layout. Load each.
+- The skill list changes between sessions. At the start of design or content
+  work, read the list the session offers and use what fits, including ones not
+  named here (a motion skill, when one is offered, for anything animated).
+- If a skill that should apply is missing from the session, say so in the
+  reply rather than quietly working without it.
+- In the reply, name which skills were used and what each one found.
+- A skill does not replace looking: `node tools/look.mjs <page>` and reading
+  every column still comes last.
+
 ## Testing — what to run and when
 
 **The two browser suites run on GitHub, on every push to any branch, side by
