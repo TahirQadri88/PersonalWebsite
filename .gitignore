@@ -16,3 +16,6 @@ tmp/
 # Security audit notes — never commit. The published site leaves out the
 # working files now, but a committed file is still public on GitHub itself.
 AUDIT.md
+
+# agents working in their own copies of the repository
+.claude/worktrees/
