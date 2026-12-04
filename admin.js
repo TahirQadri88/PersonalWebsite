@@ -541,6 +541,208 @@
   var POSTS_CATEGORY = 'posts';
   var bodies = {};
 
+  /* ---- Pictures inside a post ----
+
+     A fatwa carries seals, stamps, signatures and calligraphy, and those
+     are pictures, not words. One is written into the writing as a block
+     of its own,
+
+       [c] ![caption](files/media/<record-id>/<name>.png)
+
+     and lives at that path in the repository. Until a publish has sent it
+     the picture exists only here, as base64 — the same shape a card is
+     sent in — keyed by the path the writing names. `mediaSizes` is what
+     the page's width and height attributes are written from: known for a
+     picture added here, and read back off the `img` for one already
+     published, so rebuilding a page does not lose them. */
+  var pendingMedia = {};
+  var mediaSizes = {};
+  var FIGURE_BLOCK = /^!\[([^\n]*)\]\((files\/media\/[a-z0-9-]+\/[a-z0-9-]+\.(?:jpg|png|webp))\)$/;
+  var MEDIA_TYPE = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+  /* The Worker refuses a file over 512KB of text, and base64 is a third
+     larger than the bytes: 500,000 characters is about 375KB of picture,
+     which is a seal at 1600px with room to spare. */
+  var MEDIA_LIMIT = 500000;
+  var MEDIA_LONG_SIDE = 1600;
+
+  function mediaType(path) {
+    return MEDIA_TYPE[String(path || '').split('.').pop()] || 'image/jpeg';
+  }
+
+  /* A caption is plain words: no marks, no line breaks, nothing that
+     could close the brackets it is written between. */
+  function cleanCaption(text) {
+    return String(text || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function mediaSlug(text) {
+    return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+  }
+
+  /* A name no other picture of this record is using — in memory or in
+     any writing — so a second seal does not overwrite the first. */
+  function freeMediaPath(recordId, base, ext) {
+    var stem = 'files/media/' + recordId + '/' + (mediaSlug(base) || 'picture');
+    var all = Object.keys(bodies).map(function (id) { return bodies[id] || ''; }).join('\n');
+    var path = stem + '.' + ext;
+    for (var n = 2; pendingMedia[path] || all.indexOf('](' + path + ')') !== -1; n += 1) {
+      path = stem + '-' + n + '.' + ext;
+    }
+    return path;
+  }
+
+  /* Every picture path a body names. */
+  function mediaInBody(text) {
+    var out = [];
+    String(text || '').split(/\n\s*\n/).forEach(function (raw) {
+      var b = readBlock(raw);
+      if (b.kind === 'figure') out.push(b.src);
+    });
+    return out;
+  }
+
+  /* The pictures not yet in the repository that a publish has to carry:
+     only those some writing still names — one put in and taken out again
+     is not sent — and, when `ids` is given, only those of the records
+     whose pages are going. */
+  function mediaFiles(ids) {
+    var seen = {};
+    var out = [];
+    Object.keys(bodies).forEach(function (id) {
+      if (ids && !ids[id]) return;
+      mediaInBody(bodies[id]).forEach(function (path) {
+        if (seen[path] || !pendingMedia[path]) return;
+        seen[path] = true;
+        out.push({ path: path, text: pendingMedia[path].base64, binary: true });
+      });
+    });
+    return out;
+  }
+
+  function decodePicture(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('This browser cannot draw that picture — save it as a JPEG or PNG and try again.'));
+      };
+      img.src = url;
+    });
+  }
+
+  function hasTransparency(ctx, w, h) {
+    var data = ctx.getImageData(0, 0, w, h).data;
+    for (var i = 3; i < data.length; i += 4) if (data[i] < 255) return true;
+    return false;
+  }
+
+  /* A picture made small enough to publish, in the browser. At most 1600px
+     on its long side; a PNG if any of it is see-through — a seal or a
+     signature on nothing, which a JPEG would put on a white card that
+     shows at night — else a JPEG at 0.85. Quality, then size, step down
+     until it fits under MEDIA_LIMIT. */
+  function shrinkPicture(blob) {
+    return decodePicture(blob).then(function (img) {
+      var w0 = img.naturalWidth;
+      var h0 = img.naturalHeight;
+      if (!w0 || !h0) throw new Error('that picture has no size');
+      var scale = Math.min(1, MEDIA_LONG_SIDE / Math.max(w0, h0));
+      var quality = 0.85;
+      var clear = null;
+      for (var attempt = 0; attempt < 16; attempt += 1) {
+        var w = Math.max(1, Math.round(w0 * scale));
+        var h = Math.max(1, Math.round(h0 * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        if (clear === null) clear = !/jpe?g/i.test(blob.type || '') && hasTransparency(ctx, w, h);
+        var url = clear ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality);
+        var base64 = url.slice(url.indexOf(',') + 1);
+        if (base64 && base64.length <= MEDIA_LIMIT) {
+          return { base64: base64, ext: clear ? 'png' : 'jpg', width: w, height: h };
+        }
+        if (!clear && quality > 0.6) quality = Math.round((quality - 0.1) * 100) / 100;
+        else scale *= 0.8;
+      }
+      throw new Error('that picture would not shrink small enough to publish');
+    });
+  }
+
+  /* Shrink, name and hold one picture; resolves to the block that places
+     it. Refuses a record with no id yet, since the id is its folder. */
+  function addPicture(recordId, blob, base) {
+    if (!/^[a-z0-9-]+$/.test(String(recordId || ''))) {
+      return Promise.reject(new Error('Give this piece its id first — its pictures are kept in a folder of that name.'));
+    }
+    return shrinkPicture(blob).then(function (shrunk) {
+      var path = freeMediaPath(recordId, base, shrunk.ext);
+      pendingMedia[path] = shrunk;
+      mediaSizes[path] = { width: shrunk.width, height: shrunk.height };
+      return '![](' + path + ')';
+    });
+  }
+
+  /* Word's pictures, each put where its `[picture N]` stood. A picture
+     inside a line of words is set as its own block after that line. One a
+     browser cannot draw — EMF and WMF, Word's own drawing formats, or a
+     picture linked rather than kept in the file — is left as its
+     `[picture N]` so the place is not lost, and named in `failed`. */
+  function placeWordPictures(recordId, result) {
+    var images = result.images || [];
+    var byNumber = {};
+    var failed = [];
+    var IMAGE_TYPE = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+                       bmp: 'image/bmp', webp: 'image/webp', tif: 'image/tiff', tiff: 'image/tiff' };
+    return images.reduce(function (chain, im) {
+      return chain.then(function () {
+        var ext = String(im.name || '').split('.').pop().toLowerCase();
+        if (ext === 'emf' || ext === 'wmf') {
+          failed.push(im.name + ' (picture ' + im.n + ': ' + ext.toUpperCase() +
+            ' is Word’s own drawing format, which a browser cannot draw — save it as PNG and use Insert picture)');
+          return;
+        }
+        var blob = new Blob([im.bytes], { type: IMAGE_TYPE[ext] || '' });
+        return addPicture(recordId, blob, recordId + '-' + im.n).then(function (block) {
+          byNumber[im.n] = block;
+        }).catch(function (error) {
+          failed.push(im.name + ' (picture ' + im.n + ': ' + (error && error.message ? error.message : 'could not be read') + ')');
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      var placed = 0;
+      var blocks = [];
+      String(result.text || '').split(/\n\n/).forEach(function (raw) {
+        var found = [];
+        var rest = raw.replace(/\[picture (\d+)\]/g, function (whole, n) {
+          if (!byNumber[n]) return whole;
+          found.push(byNumber[n]);
+          return '';
+        });
+        if (!found.length) { blocks.push(raw); return; }
+        var b = readBlock(rest);
+        /* What is left once the pictures are out. A line that held only a
+           picture is gone, and its alignment goes to the picture. */
+        var words = withoutMarks(b.text).replace(/[\s‎‏]+/g, '');
+        var lead = b.align && b.align !== 'c' && b.align !== 'j' ? '[' + b.align + '] ' : '';
+        if (words) blocks.push(rest.replace(/[ \t]{2,}/g, ' ').replace(/\s+$/, ''));
+        found.forEach(function (block) { blocks.push(lead + block); placed += 1; });
+      });
+      var missing = [];
+      String(result.text || '').replace(/\[picture (\d+)\]/g, function (whole, n) {
+        if (!byNumber[n] && !images.some(function (im) { return String(im.n) === n; })) {
+          missing.push('picture ' + n + ' (linked to a file outside the document, not kept in it — use Insert picture)');
+        }
+        return whole;
+      });
+      return { text: blocks.join('\n\n'), placed: placed, failed: failed.concat(missing) };
+    });
+  }
+
   /* `bodies` is a plain variable, and that is the whole problem this
      solves: a phone evicting a background tab takes an hour of writing
      with it, and `beforeunload` — the only protection there was — does
@@ -922,6 +1124,12 @@
     else if (node.classList.contains('list-bullet')) state.kind = 'bullet';
     else if (node.classList.contains('list-number')) state.kind = 'number';
     else if (node.classList.contains('rule')) state.kind = 'rule';
+    else if (node.classList.contains('post-figure')) {
+      state.kind = 'figure';
+      state.src = node.getAttribute('data-src') || '';
+      state.text = node.getAttribute('data-caption') || '';
+      state.language = SCRIPTS[node.getAttribute('data-lang')] ? node.getAttribute('data-lang') : '';
+    }
     else if (node.classList.contains('footnote')) state.kind = 'footnote';
     else state.kind = 'p';
     Object.keys(SCRIPTS).forEach(function (key) {
@@ -957,6 +1165,13 @@
        same document: found by opening the written page again and
        comparing, which is the only check that can see a disagreement
        between the two. */
+    /* A picture is rebuilt from what it is, never from its old insides:
+       the box's paragraph holds an `img` and a caption, not words. */
+    if (state.kind === 'figure') {
+      var holder = document.createElement('div');
+      holder.innerHTML = figureHtml(state, true);
+      return holder.firstChild;
+    }
     if (state.kind === 'rule') {
       node.className = 'rule';
       node.setAttribute('contenteditable', 'false');
@@ -1049,6 +1264,10 @@
   function setBlockField(canvas, field, value, exact) {
     var block = caretBlock(canvas) || canvas.firstElementChild;
     if (!block) return;
+    /* A picture takes a script (its caption's) and an alignment, and
+       nothing else: turned into a heading it would be a heading with
+       no words and a lost picture. */
+    if (blockState(block).kind === 'figure' && field !== 'language' && field !== 'align') return;
     var offset = caretOffset(block);
     var state = blockState(block);
     /* A menu says what it wants and means it. A button toggles, because
@@ -1073,8 +1292,8 @@
        So the caret goes to the line AFTER it, and one is made when
        there is none: inserting a divider at the foot of a piece has to
        leave somewhere to go on writing, which is what every editor
-       does and what the author will expect. */
-    if (state.kind === 'rule') {
+       does and what the author will expect. A picture is the same. */
+    if (state.kind === 'rule' || state.kind === 'figure') {
       var after = next.nextElementSibling;
       if (!after) {
         after = makeBlock({ kind: 'p', language: blockState(next).language, align: '' }, null);
@@ -2060,6 +2279,20 @@
     note.setAttribute('role', 'status');
     note.setAttribute('aria-live', 'polite');
 
+    /* A picture's caption is not typed into the box — the picture is not
+       editable there, which is what keeps it whole — so a tap on it asks
+       for the caption instead. Empty takes it off. */
+    canvas.addEventListener('click', function (event) {
+      var figure = event.target && event.target.closest && event.target.closest('.post-figure');
+      if (!figure || figure.parentNode !== canvas) return;
+      var state = blockState(figure);
+      var answer = window.prompt('The caption under this picture (leave it empty for none):', state.text || '');
+      if (answer === null) return;
+      state.text = cleanCaption(answer);
+      canvas.replaceChild(makeBlock(state, null), figure);
+      changed();
+    });
+
     wrap.appendChild(bar);
     wrap.appendChild(note);
     wrap.appendChild(canvas);
@@ -2092,7 +2325,29 @@
         prior = { body: bodies[record.id] || '', at: -1, offset: 0 };
         refreshHistory();
       },
-      focus: function () { canvas.focus(); }
+      focus: function () { canvas.focus(); },
+      /* The block the caret is in now, so a picture chosen in a file
+         picker — which takes the focus away — can still go where the
+         caret was when the button was pressed. */
+      caretBlock: function () { return caretBlock(canvas); },
+      /* Blocks of writing put in after `after`, or at the end; a box that
+         holds only an empty line has that line replaced. Leaves a line
+         after them to go on writing in, and records one undo step. */
+      insertBlocks: function (text, after) {
+        var holder = document.createElement('div');
+        holder.innerHTML = bodyToHtml(text, 0, true);
+        var nodes = Array.prototype.slice.call(holder.children);
+        if (!nodes.length) return;
+        var first = canvas.firstElementChild;
+        var blank = canvas.children.length === 1 && first && !first.textContent.trim() &&
+          blockState(first).kind === 'p';
+        var at = after && after.parentNode === canvas ? after.nextSibling : null;
+        nodes.forEach(function (node) { canvas.insertBefore(node, at); });
+        if (blank) canvas.removeChild(first);
+        var last = nodes[nodes.length - 1];
+        if (!last.nextElementSibling) canvas.appendChild(makeBlock({ kind: 'p' }, null));
+        changed();
+      }
     };
   }
 
@@ -2640,6 +2895,13 @@
         blocks.push('---');
         return;
       }
+      /* A picture, in both its shapes: a `figure` on the page, and the
+         paragraph the box holds it in. Neither has words `add` would keep. */
+      if (node.tagName === 'FIGURE' || node.classList.contains('post-figure')) {
+        var figure = readFigure(node);
+        if (figure) blocks.push(figureText(figure));
+        return;
+      }
       add(node, node.tagName === 'H3' ? '### '
         : node.tagName === 'H2' ? '## '
         : node.tagName === 'BLOCKQUOTE' ? '> '
@@ -2714,8 +2976,84 @@
       else break;
       block = block.slice(token[0].length);
     }
+    /* A picture: `![caption](files/media/<id>/<name>.png)`, after the
+       same tokens any block takes. Its text is the caption, which is
+       what the search index and everything else that reads `text` wants. */
+    var figure = kind === 'p' && block.match(FIGURE_BLOCK);
+    if (figure) {
+      return { kind: 'figure', language: language, align: align, indent: '',
+               space: space, text: cleanCaption(figure[1]), src: figure[2] };
+    }
     return { kind: kind, language: language, align: align, indent: indent,
              space: space, text: block };
+  }
+
+  /* A picture block as the writing records it — tokens in the order
+     marksOf writes them, then the picture. */
+  function figureText(b) {
+    var lead = '';
+    if (b.language && SCRIPTS[b.language]) lead += '[' + b.language + '] ';
+    if (b.align && ALIGN[b.align]) lead += '[' + b.align + '] ';
+    if (b.space && SPACE[b.space]) lead += '[s' + b.space + '] ';
+    return lead + '![' + cleanCaption(b.text) + '](' + b.src + ')';
+  }
+
+  /* The page's `figure`, or the box's paragraph, back into a block. */
+  function readFigure(node) {
+    if (node.tagName !== 'FIGURE') {
+      var state = blockState(node);
+      return state.src ? state : null;
+    }
+    var img = node.querySelector('img');
+    if (!img) return null;
+    var src = String(img.getAttribute('src') || '').replace(/^(\.\.\/)+/, '');
+    var caption = node.querySelector('figcaption');
+    var lang = caption ? caption.getAttribute('lang') : '';
+    var b = { kind: 'figure', src: src, text: caption ? caption.textContent : '',
+              language: SCRIPTS[lang] ? lang : '', align: '', space: '' };
+    Object.keys(ALIGN).forEach(function (key) {
+      if (node.classList.contains('align-' + ALIGN[key])) b.align = key;
+    });
+    Object.keys(SPACE).forEach(function (key) {
+      if (node.classList.contains(SPACE[key])) b.space = key;
+    });
+    var w = Number(img.getAttribute('width'));
+    var h = Number(img.getAttribute('height'));
+    if (w > 0 && h > 0 && !mediaSizes[src]) mediaSizes[src] = { width: w, height: h };
+    return b;
+  }
+
+  /* The picture on the page, or in the box (`flat`). On the page a real
+     `figure`; its width and height are the picture's own, so the browser
+     keeps its place before it arrives and a small seal is never blown up
+     past the size it was drawn at. The caption's script, when the block
+     names one, goes on the caption alone — `.urdu` on the figure would
+     bring a size and an alignment with it.
+
+     In the box, a paragraph like the divider's, which the caret steps
+     over; the picture is the one waiting to be published if there is
+     one, else the file the path names, relative to admin.html. */
+  function figureHtml(b, flat) {
+    var e = site.escapeHtml;
+    var caption = cleanCaption(b.text);
+    var size = mediaSizes[b.src];
+    var dims = size ? ' width="' + Number(size.width) + '" height="' + Number(size.height) + '"' : '';
+    var classes = ['post-figure'];
+    if (b.align && ALIGN[b.align]) classes.push('align-' + ALIGN[b.align]);
+    if (b.space && SPACE[b.space]) classes.push(SPACE[b.space]);
+    var script = b.language && SCRIPTS[b.language];
+    var captionAttrs = script ? ' lang="' + b.language + '" dir="' + script.dir + '"' : '';
+    if (flat) {
+      var pending = pendingMedia[b.src];
+      var shown = pending ? 'data:' + mediaType(b.src) + ';base64,' + pending.base64 : b.src;
+      return '<p class="' + classes.join(' ') + '" contenteditable="false" aria-label="Picture" data-src="' +
+        e(b.src) + '" data-caption="' + e(caption) + '"' + (script ? ' data-lang="' + b.language + '"' : '') +
+        '><img src="' + e(shown) + '" alt="' + e(caption) + '"' + dims + '>' +
+        '<span class="figure-caption"' + captionAttrs + '>' + (caption ? e(caption) : '') + '</span></p>';
+    }
+    return '<figure class="' + classes.join(' ') + '"><img src="../' + e(b.src) + '" alt="' + e(caption) +
+      '" loading="lazy" decoding="async"' + dims + '>' +
+      (caption ? '<figcaption' + captionAttrs + '>' + e(caption) + '</figcaption>' : '') + '</figure>';
   }
 
   /* A post's words with every mark stripped — the same parse bodyToHtml
@@ -2863,6 +3201,12 @@
          below — no script, no alignment, nothing to escape. The box
          gets the paragraph the caret can step over; the page gets the
          element that means a break in the reading. */
+      if (b.kind === 'figure') {
+        out.push(pad + figureHtml(b, flat));
+        i += 1;
+        continue;
+      }
+
       if (b.kind === 'rule') {
         out.push(pad + (flat
           ? '<p class="rule" contenteditable="false" aria-label="Divider"><br></p>'
@@ -5418,10 +5762,31 @@
               !window.confirm('Replace the writing in this piece with ' + file.name + '?')) {
             wordReport.textContent = ''; return;
           }
+          /* Word's pictures go where they stood, shrunk and named
+             <id>-<n>; what could not be drawn is said by name below. */
+          if (!(result.images || []).length && !/\[picture \d+\]/.test(result.text)) return result;
+          wordReport.textContent = 'Placing the pictures from ' + file.name + '…';
+          return placeWordPictures(record.id, result).then(function (placed) {
+            result.text = placed.text;
+            result.blocks = placed.text.split(/\n\n/).length;
+            result.pictures = placed;
+            if (placed.failed.length) {
+              result.report = result.report.concat([{ n: placed.failed.length,
+                label: 'pictures that could not be placed, left as [picture N] where they stood: ' +
+                  placed.failed.join('; ') }]);
+            }
+            return result;
+          });
+        }).then(function (result) {
+          if (!result) return;
           bodies[record.id] = result.text;
           writing.setText(result.text);
           markDirty();
           wordReport.textContent = 'Imported ' + result.blocks + ' paragraphs from ' + file.name + '.' +
+            (result.pictures && result.pictures.placed
+              ? ' ' + result.pictures.placed + (result.pictures.placed === 1 ? ' picture' : ' pictures') +
+                ' placed, to be published with the page.'
+              : '') +
             (result.language && result.language !== (record.language || 'en')
               ? ' This file reads as ' + result.language + ' but the record’s Language is ' + (record.language || 'en') + ' — set Language to match, or its lines will take the wrong face.'
               : '') +
@@ -5435,8 +5800,45 @@
           wordReport.textContent = error && error.message ? error.message : 'That file could not be read. Save it from Word as .docx and try again.';
         });
       });
+      /* Insert picture: a seal, a stamp, a signature, calligraphy. Shrunk
+         here (see shrinkPicture) and held until a publish carries it to
+         files/media/<id>/. It goes in after the line the caret was on
+         when the button was pressed, or at the end. */
+      var pictureButton = el('button', 'button', 'Insert picture');
+      pictureButton.type = 'button';
+      var pictureInput = document.createElement('input');
+      pictureInput.type = 'file';
+      pictureInput.accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
+      pictureInput.hidden = true;
+      pictureInput.className = 'picture-input';
+      var pictureAfter = null;
+      pictureButton.addEventListener('click', function () {
+        pictureAfter = writing.caretBlock();
+        pictureInput.click();
+      });
+      pictureInput.addEventListener('change', function () {
+        var file = pictureInput.files && pictureInput.files[0];
+        pictureInput.value = '';
+        if (!file) return;
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type || '') && !/\.(jpe?g|png|webp)$/i.test(file.name || '')) {
+          wordReport.textContent = file.name + ' is not a JPEG, PNG or WebP picture. Save it as one of those and try again.';
+          return;
+        }
+        wordReport.textContent = 'Shrinking ' + file.name + '…';
+        addPicture(record.id, file, file.name.replace(/\.[^.]*$/, '')).then(function (block) {
+          writing.insertBlocks(block, pictureAfter);
+          var size = mediaSizes[block.slice(4, -1)];
+          wordReport.textContent = 'Inserted ' + file.name + (size ? ' at ' + size.width + ' × ' + size.height : '') +
+            '. Tap the picture to give it a caption. It is published with the page.';
+        }).catch(function (error) {
+          wordReport.textContent = error && error.message ? error.message
+            : 'That picture could not be read. Save it as a JPEG or PNG and try again.';
+        });
+      });
       wordRow.appendChild(wordButton);
+      wordRow.appendChild(pictureButton);
       wordRow.appendChild(wordInput);
+      wordRow.appendChild(pictureInput);
       wordRow.appendChild(wordReport);
       bodyField.appendChild(wordRow);
       fields.appendChild(bodyField);
@@ -6741,12 +7143,15 @@
       button.textContent = 'Download';
       button.setAttribute('data-download', path.split('/').pop());
       button.setAttribute('data-base64', base64);
+      /* Where it goes in the repository — a card and a picture in a post
+         share a file name's shape but not a folder. */
+      button.setAttribute('data-path', path);
       head.appendChild(title);
       head.appendChild(button);
       var img = document.createElement('img');
       img.className = 'admin-card-preview';
       img.alt = path;
-      img.src = 'data:image/jpeg;base64,' + base64;
+      img.src = 'data:' + mediaType(path) + ';base64,' + base64;
       section.appendChild(head);
       section.appendChild(img);
       extra.appendChild(section);
@@ -6791,6 +7196,10 @@
     document.getElementById('export-summary').textContent = 'Drawing the link-preview cards…';
     dialog.showModal();
 
+    /* The pictures inside posts that have not been published yet. */
+    var pictures = mediaFiles(null);
+    pictures.forEach(function (picture) { offerImageFile(picture.path, picture.text); });
+
     buildCardFiles().then(function (cards) {
       cards.forEach(function (card) { offerImageFile(card.path, card.text); });
       document.getElementById('export-summary').textContent =
@@ -6798,6 +7207,7 @@
         ' categories. Checked — the file parses. ' +
         writtenWorks + (writtenWorks === 1 ? ' work page' : ' work pages') +
         (writtenPosts ? ' and ' + writtenPosts + (writtenPosts === 1 ? ' post page' : ' post pages') : '') +
+        (pictures.length ? ', ' + pictures.length + (pictures.length === 1 ? ' picture' : ' pictures') : '') +
         ', and ' + cards.length + (cards.length === 1 ? ' card' : ' cards') + ', below.';
     }).catch(function (error) {
       /* Without this the dialog sat on "Drawing the link-preview cards…"
@@ -6834,7 +7244,7 @@
     if (name) {
       var link = document.createElement('a');
       if (event.target.hasAttribute('data-base64')) {
-        link.href = 'data:image/jpeg;base64,' + event.target.getAttribute('data-base64');
+        link.href = 'data:' + mediaType(name) + ';base64,' + event.target.getAttribute('data-base64');
         link.download = name;
         link.click();
       } else {
@@ -7350,11 +7760,13 @@
        conditional on anything. */
     out.push({ path: 'fatawa/index.html', text: buildFatawa() });
     out.push({ path: 'author/index.html', text: buildAuthor() });
+    var sending = {};
     allRecords().forEach(function (entry) {
       /* The one line this whole change turns on. Everything above is built
          from the whole library and always goes; a record's own page and
          card are its author's words and go only when those have moved. */
       if (onlyChanged && !recordChanged(entry)) return;
+      sending[entry.record.id] = true;
       if (isApp(entry)) {
         /* Regenerated in full every publish, like a work's own page:
            nothing about an app lives anywhere but content.js, so there is
@@ -7367,6 +7779,9 @@
         out.push({ path: 'works/' + entry.record.id + '.html', text: buildWork(entry.record, entry) });
       }
     });
+    /* The pictures inside the posts going out, that are not in the
+       repository yet — a picture lands with the page that shows it. */
+    out = out.concat(mediaFiles(sending));
     return buildCardFiles(onlyChanged).then(function (cards) { return out.concat(cards); });
   }
 
