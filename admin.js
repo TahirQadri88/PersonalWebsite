@@ -4943,6 +4943,97 @@
 
   /* ---- One entry ---- */
 
+  /* ---- Preview as published --------------------------------------------
+
+     The page a publish would write for this record, built by the same
+     builder from what is in the form right now — saved or not — and opened
+     in a new tab. Nothing is published, saved or marked changed.
+
+     The page lives one folder down and reaches the site with ../ paths, so
+     a <base> naming that folder on this origin goes first in <head>: first,
+     because the page's own CSP says base-uri 'none', and a policy from a
+     <meta> only governs what is parsed after it. The same CSP forbids
+     inline style and script, so the banner is plain markup in the HTML
+     (a bare line of text if nothing else happens) and this window styles
+     it and wires its Dismiss through the DOM, which the CSP does not
+     govern. */
+  function previewControl(entry) {
+    var record = entry.record;
+    var wrap = el('div', 'admin-preview');
+    var button = el('button', 'button', 'Preview as published');
+    button.type = 'button';
+    var note = el('p', 'admin-error');
+    note.setAttribute('role', 'status');
+    wrap.appendChild(button);
+    wrap.appendChild(note);
+
+    button.addEventListener('click', function (event) {
+      /* The row counts any button pressed in it as an edit to the record.
+         Looking at it is not one. */
+      event.stopPropagation();
+      note.textContent = '';
+      var path, html;
+      if (isApp(entry)) {
+        if (!record.page) { note.textContent = 'This app has no page yet — give it a page path (apps/<id>.html) first.'; return; }
+        path = record.page;
+        html = buildApp(record, entry);
+      } else if (isPost(entry)) {
+        if (!record.page) { note.textContent = 'This post has no page yet — give it a page path (posts/<id>.html) first.'; return; }
+        if (bodies[record.id] === undefined) {
+          note.textContent = 'The writing has not loaded, so there is nothing to preview yet. Wait for it, or open the editor over http.';
+          return;
+        }
+        path = record.page;
+        html = buildPost(record, entry);
+      } else {
+        path = 'works/' + record.id + '.html';
+        html = buildWork(record, entry);
+      }
+      var folder = path.replace(/[^\/]*$/, '');
+      var base = new URL(folder, window.location.href).href;
+      var banner = '<div id="preview-banner" role="status">Preview — not published ' +
+        '<button type="button">Dismiss</button></div>';
+      html = html
+        .replace(/<head>/i, '<head>\n    <base href="' + site.escapeHtml(base) + '" />')
+        .replace(/<title>/i, '<title>Preview · ')
+        .replace(/(<body[^>]*>)/i, '$1\n    ' + banner);
+
+      var url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      var win = window.open(url, '_blank');
+      if (!win) {
+        URL.revokeObjectURL(url);
+        note.textContent = 'The browser blocked the preview’s new tab. Allow pop-ups for this page (the icon at the end of the address bar), then press Preview again.';
+        return;
+      }
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries += 1;
+        if (tries > 200) { clearInterval(timer); return; }
+        var bar;
+        try {
+          if (win.closed) { clearInterval(timer); return; }
+          if (win.location.href !== url) return;
+          bar = win.document.getElementById('preview-banner');
+        } catch (err) { return; }
+        if (!bar) return;
+        clearInterval(timer);
+        bar.style.cssText =
+          'position:fixed;top:0;left:0;right:0;z-index:2147483647;display:flex;' +
+          'justify-content:center;align-items:center;gap:14px;padding:8px 16px;' +
+          'background:#a3341f;color:#fff;font:700 14px/1.3 system-ui,sans-serif;' +
+          'direction:ltr;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.3)';
+        var dismiss = bar.querySelector('button');
+        dismiss.style.cssText =
+          'font:inherit;font-weight:400;padding:3px 10px;border:1px solid #fff;' +
+          'background:transparent;color:#fff;cursor:pointer;border-radius:3px';
+        dismiss.addEventListener('click', function () { bar.remove(); });
+      }, 50);
+    });
+    return wrap;
+  }
+
   function buildRow(entry) {
     var record = entry.record;
     var template = document.getElementById('row-template');
@@ -5666,6 +5757,7 @@
       if (order.indexOf(part) === -1) order.push(part);
     });
     order.forEach(function (part) { fields.appendChild(part); });
+    fields.insertBefore(previewControl(entry), fields.firstChild);
 
     return row;
     }
