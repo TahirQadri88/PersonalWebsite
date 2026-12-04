@@ -52,7 +52,7 @@ const GITHUB = 'https://api.github.com';
    writes any, which at least means nothing lands half done. The editor
    asks /version on load now, so the drift is said before anything is
    sent rather than after. */
-const WORKER_VERSION = '2026-09-30.1';
+const WORKER_VERSION = '2026-12-04.1';
 
 /* The token here can write to the repository, so this endpoint must not
    become a way to write anything anywhere. Only what the editor
@@ -97,7 +97,14 @@ const WRITABLE = [
      third nobody asked for. */
   /^fatawa\/index\.html$/,
   /^author\/index\.html$/,
-  /^files\/cards\/[A-Za-z0-9-]+\.jpg$/
+  /^files\/cards\/[A-Za-z0-9-]+\.jpg$/,
+  /* A picture inside a post — a seal, a stamp, a signature, calligraphy.
+     One folder per record, named by the editor, lowercase only: the
+     editor writes these names itself, so nothing it produces needs a
+     capital. Two segments exactly, and only the three raster types a
+     browser shrinks to — never .svg, which is a document that can carry
+     script, and never anything a server would read as a page. */
+  /^files\/media\/[a-z0-9-]+\/[a-z0-9-]+\.(jpg|png|webp)$/
 ];
 
 const MAX_FILE_BYTES = 512 * 1024;
@@ -432,6 +439,11 @@ function checkFiles(files) {
        checked on that string the same way as any other file. */
     if (new TextEncoder().encode(text).length > MAX_FILE_BYTES) {
       throw new HttpError(400, `${path} is too large`);
+    }
+    /* A picture is bytes. Sent as text it would be committed as the
+       base64 string itself — a file named .png that no browser can draw. */
+    if (/^files\/media\//.test(path) && !(file && file.binary)) {
+      throw new HttpError(400, `${path} is a picture and was not sent as one`);
     }
     return { path, text, binary: !!(file && file.binary) };
   });

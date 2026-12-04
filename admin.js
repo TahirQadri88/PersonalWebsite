@@ -6907,7 +6907,7 @@
      The paths catch one they changed and did not: whatever the version
      claims, a Worker that will not take a work page cannot publish this
      library, and it is better to hear that on load. */
-  var WORKER_EXPECTS = '2026-09-30.1';
+  var WORKER_EXPECTS = '2026-12-04.1';
 
   /* This editor's own version, bumped whenever admin.js changes in a way
      a publish depends on. It exists because a tab left open goes on
@@ -6936,7 +6936,7 @@
   /* One of each kind of file a publish sends, as a specimen to test the
      Worker's own list against — not real names, just shapes. */
   var WRITES = ['content.js', 'sitemap.xml', 'index.html', 'posts/a.html', 'works/a.html',
-                'apps/a.html', 'files/cards/a.jpg'];
+                'apps/a.html', 'files/cards/a.jpg', 'files/media/a/a.jpg'];
 
   function workerTrouble(report) {
     var patterns = [];

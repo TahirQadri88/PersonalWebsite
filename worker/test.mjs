@@ -270,6 +270,22 @@ t('  …and content.js still lands, written into the tree as text',
 r = await post([{path:'content.js',text:GOOD},{path:'files/cards/../../evil.jpg',text:TINY_IMAGE_BASE64,binary:true}], JWT);
 t('a card path outside files/cards/ is refused', r.status===400 && /not a file the editor may write/.test(r.body.message), JSON.stringify(r));
 
+/* A picture inside a post: files/media/<record-id>/<name>.(jpg|png|webp),
+   and nothing that could climb out of that folder, nest deeper, or be a
+   document a browser would run. */
+blobBodies.length = 0;
+r = await post([{path:'content.js',text:GOOD},
+                {path:'files/media/ilm-ul-meerath/ilm-ul-meerath-1.png',text:TINY_IMAGE_BASE64,binary:true}], JWT);
+t('a picture in files/media/<id>/ is accepted', r.status===200, JSON.stringify(r));
+t('  …and committed as a blob of its bytes', blobBodies.some(b=>b.content===TINY_IMAGE_BASE64 && b.encoding==='base64'), JSON.stringify(blobBodies).slice(0,200));
+for (const path of ['files/media/../x.jpg', 'files/media/a/b/c.jpg', 'files/media/a/seal.svg',
+                    'files/media/a/page.html', 'files/media/A/seal.jpg', 'files/media/a/.jpg']) {
+  r = await post([{path:'content.js',text:GOOD},{path,text:TINY_IMAGE_BASE64,binary:true}], JWT);
+  t(`  …but ${path} is refused`, r.status===400 && /not a file the editor may write/.test(r.body.message), JSON.stringify(r));
+}
+r = await post([{path:'content.js',text:GOOD},{path:'files/media/a/seal.png',text:TINY_IMAGE_BASE64}], JWT);
+t('  …and a picture sent as text is refused', r.status===400 && /not sent as one/.test(r.body.message), JSON.stringify(r));
+
 const g = await worker.fetch(new Request('https://admin.tahirqadri.com.pk/publish',{method:'GET'}), env);
 t('GET /publish → 405', g.status===405);
 
@@ -282,7 +298,7 @@ const ver = await worker.fetch(new Request('https://admin.tahirqadri.com.pk/vers
 const verBody = await ver.json();
 t('GET /version answers without signing in', ver.status===200, JSON.stringify(verBody));
 t('  …with a version', typeof verBody.version==='string' && verBody.version.length>0);
-t('  …and every path the editor publishes', ['content.js','sitemap.xml','index.html','posts/a.html','works/a.html','apps/a.html','fatawa/index.html','author/index.html','files/cards/a.jpg']
+t('  …and every path the editor publishes', ['content.js','sitemap.xml','index.html','posts/a.html','works/a.html','apps/a.html','fatawa/index.html','author/index.html','files/cards/a.jpg','files/media/a/a.jpg']
   .every(p => verBody.writable.some(src => new RegExp(src).test(p))), JSON.stringify(verBody.writable));
 t('  …and the limits it enforces', verBody.maxFiles===1000 && verBody.maxFileBytes===512*1024, JSON.stringify(verBody));
 t('  …and is not cached', /no-store/.test(ver.headers.get('cache-control')||''));
