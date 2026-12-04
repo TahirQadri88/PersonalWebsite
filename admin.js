@@ -6353,7 +6353,12 @@
       if (order.indexOf(part) === -1) order.push(part);
     });
     order.forEach(function (part) { fields.appendChild(part); });
-    fields.insertBefore(previewControl(entry), fields.firstChild);
+    /* Under the writing, where a piece is finished — not above the title:
+       there it pushed the writing box past 300px from the top of a row on
+       a phone, which test/editor.mjs guards. A record with no writing box
+       gets it after the description fields instead. */
+    var previewAfter = bodyField || descUrField || descField || titleField;
+    fields.insertBefore(previewControl(entry), previewAfter ? previewAfter.nextSibling : null);
 
     return row;
     }
