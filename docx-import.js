@@ -300,9 +300,15 @@
       var plain = out.replace(HARAKAT, '');
       var letters = (plain.match(ARABIC_SCRIPT) || []).length;
       var vowelled = (out.match(HARAKAT) || []).length > letters * 0.12;
-      var arabicRun = letters >= 4 && (role === 'ar' || role === 'quran' || vowelled) &&
+      /* A run in an Arabic face is Arabic however short — Word cuts a
+         vowelled phrase down to single letters and single vowel marks, and
+         a rule that wanted four letters let half a phrase fall back into
+         Nastaliq: «زيادة خالى» in Naskh and «عن العوض» beside it not. */
+      var marksOnly = !letters && /[\u064B-\u0652\u0670]/.test(out);
+      var inArabicFace = (role === 'ar' || role === 'quran') && (letters > 0 || marksOnly);
+      var arabicRun = (inArabicFace || (letters >= 4 && vowelled)) &&
         !URDU_ONLY.test(out) && !URDU_WORD.test(' ' + plain.replace(/[^\u0600-\u06FF]+/g, ' ') + ' ');
-      var weak = letters > 0 && !/[A-Za-z]/.test(out) && !URDU_ONLY.test(out) &&
+      var weak = (letters > 0 || marksOnly) && !/[A-Za-z]/.test(out) && !URDU_ONLY.test(out) &&
         !URDU_WORD.test(' ' + plain.replace(/[^\u0600-\u06FF]+/g, ' ') + ' ');
       return { text: out, marks: marks, ar: arabicRun, weak: weak, letters: letters,
                arFont: role === 'ar' || role === 'quran' };

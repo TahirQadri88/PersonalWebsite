@@ -1480,3 +1480,8 @@ holding a number and a word, in a sentence or closing a passage (mark `c`, `.cit
 in the site's green, a step smaller (more inside a large Arabic passage). A citation paragraph in a ruling takes
 the same green. Centred Arabic uses `text-wrap: pretty` so its last line is not one word alone (`balance` stops
 at six lines in Chromium).
+Reported after that: «زيادة خالى» in Naskh and «عن العوض» beside it in Nastaliq. Word had cut the phrase into
+single letters and single vowel marks, each its own run; the rule wanted four letters before calling a run Arabic,
+and a run that was only a vowel mark had no letters at all, so it broke the chain. A run set in an Arabic face is
+Arabic however short. Found by the author on his phone, not by me: when checking inline Arabic, read each phrase
+to its END, not its first word.
