@@ -769,7 +769,7 @@ window.siteContent = {
       page: "posts/insurance-fidelity-liability-travel.html",
       alsoIn: "insurance-fidelity-liability-travel-urdu",
       files: [
-        { label: "Signed fatwa, English PDF", url: "files/my-fatawa/insurance-fidelity-liability-travel-english.pdf" }
+        { label: "Signed fatwa (PDF)", url: "files/my-fatawa/insurance-fidelity-liability-travel-english.pdf" }
       ]
     },
     {
@@ -785,7 +785,7 @@ window.siteContent = {
       page: "posts/insurance-fidelity-liability-travel-urdu.html",
       alsoIn: "insurance-fidelity-liability-travel",
       files: [
-        { label: "Signed fatwa, Urdu PDF", url: "files/my-fatawa/insurance-fidelity-liability-travel-urdu.pdf" }
+        { label: "Signed fatwa (PDF)", url: "files/my-fatawa/insurance-fidelity-liability-travel-urdu.pdf" }
       ]
     }
   ]

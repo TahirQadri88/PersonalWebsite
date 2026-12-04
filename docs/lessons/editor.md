@@ -1485,3 +1485,23 @@ single letters and single vowel marks, each its own run; the rule wanted four le
 and a run that was only a vowel mark had no letters at all, so it broke the chain. A run set in an Arabic face is
 Arabic however short. Found by the author on his phone, not by me: when checking inline Arabic, read each phrase
 to its END, not its first word.
+
+## The audit by three hands, and what it changed
+Three agents at once, each with its skill loaded and the pages in front of it (`tools/look.mjs`), read-only:
+`typography-master`, `ui-color-palette-designer`, `apple-hig-designer`. Under three minutes each, side by side.
+What they measured and what was done:
+- A Qur'an reference — (البقرة 2:275), ﴿البقرة: ٢٧٥﴾ — was at the verse's own size, half Naskh and half Nastaliq,
+  and broke across lines. A citation is now found even when Word spread it over three runs (`citeSpans`: the marks
+  inside are dropped, the ones around it closed and reopened); a short one is `cite-short` and stays on one line.
+- Night `--moss` on citations was 11:1, brighter than the body it annotates: citations have a token of their own
+  (`--cite`), quieter at night. No text failed contrast anywhere.
+- The question panel was 1.12 against the page by day: a hairline round it now.
+- English lines ran 100+ characters on a wide screen (36em cap on a ruling); quoted blocks were set in from both
+  sides for half the page (now from the reading edge only); Arabic verses at 1.65 line-height had their vowel
+  marks touching (1.95); the Urdu h2 was smaller than its body; the signature stood on two edges; attesters ran
+  together; underlines cut the tails of Nastaliq.
+Left alone, on purpose, and said to the author: the author's own wording (unbalanced quote marks, mixed digits in
+the date), and site-wide things outside a fatwa page (the back-link's 26px target, the file button's night face,
+`--line`, Urdu tag sizes) — each is a change to every page and wants its own look.
+One false alarm cost ten minutes: a "hang" that was a 39 MB .docx being sent to the page as a JSON array by a
+scratch script. `setInputFiles` (what build-pages uses) takes a second.

@@ -22,6 +22,7 @@
      one that passes on the dark green. Never swap them. */
   --gold-on-light: #86601f;
   --mark-ground: rgba(232, 200, 90, 0.45);
+  --cite: #2d5749;
   --gold-on-dark: #e8c882;
   --gold-rule: #b8863a;
 
@@ -2374,6 +2375,7 @@ details[open] > summary .toggle { transform: rotate(45deg); }
   :root:not([data-theme="light"]) {
     --header-veil: rgba(23, 33, 28, 0.95);
     --mark-ground: rgba(232, 200, 90, 0.28);
+    --cite: #a9c98e;            /* ink only: night --moss at 11:1 out-shouted the body it annotates */
     --card-veil: rgba(34, 45, 39, 0.96);
     --fade-from: rgb(23, 33, 28);
     --fade-to: rgba(23, 33, 28, 0);
@@ -2474,6 +2476,7 @@ details[open] > summary .toggle { transform: rotate(45deg); }
 :root[data-theme="dark"] {
     --header-veil: rgba(23, 33, 28, 0.95);
     --mark-ground: rgba(232, 200, 90, 0.28);
+    --cite: #a9c98e;            /* ink only: night --moss at 11:1 out-shouted the body it annotates */
     --card-veil: rgba(34, 45, 39, 0.96);
     --fade-from: rgb(23, 33, 28);
     --fade-to: rgba(23, 33, 28, 0);
@@ -4029,10 +4032,11 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
    has a night value — and a step smaller, so a reader's eye can pass over
    the sources or go straight to them. In a sentence, at the foot of a
    quoted passage, or as a note under one: the same colour. */
-.post-body .cite { color: var(--moss); font-size: 0.88em; }
+.post-body .cite { color: var(--cite); font-size: 0.88em; font-weight: 400; }
+.post-body .cite-short { white-space: nowrap; }
 /* Inside a quoted Arabic passage the type is larger, so the step down is too. */
 .post-body .arabic .cite { font-size: 0.74em; }
-.post-body.is-ruling > .footnote { color: var(--moss); }
+.post-body.is-ruling > .footnote { color: var(--cite); }
 /* A citation under the passage it cites: close to it, no rule above it —
    in an essay the rule parts the notes from the piece; in a ruling a
    citation follows nearly every passage. */
@@ -4041,6 +4045,33 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
   padding-top: 0;
   border-top: 0;
 }
+/* From the audit by three hands (type, colour, layout), measured:
+   — the panel was 1.12 against the page by day, its fill the only thing
+     marking it; a hairline round it holds where the fill washes out. */
+.post-body.is-ruling.is-ruling > .in-question.in-question { border-inline: 1px solid var(--line); }
+.post-body.is-ruling.is-ruling > :not(.in-question) + .in-question.in-question { border-top: 1px solid var(--line); }
+.post-body.is-ruling.is-ruling > .in-question.in-question:has(+ :not(.in-question)) { border-bottom: 1px solid var(--line); }
+/* — an English ruling ran 100–109 characters a line on a wide screen. */
+.post-body.is-ruling.latin { max-width: 36em; }
+/* — thirty-four quoted blocks in a row were set in from BOTH sides, half
+     the page at 26–43 characters a line: set in from the reading edge
+     only, and the Arabic not at all — it is centred already. */
+.post-body.is-ruling blockquote.latin,
+.post-body.is-ruling.latin blockquote:not(.arabic):not(.urdu) { padding-inline: 16px 0; }
+.post-body.is-ruling blockquote.arabic { padding-inline: 0; line-height: 1.95; }
+/* — the Urdu ruling's headings were 20px over a 21px body. */
+.post-body.is-ruling.urdu > h2 { font-size: 25px; line-height: 1.7; }
+/* — an underline ran through the tails of ص ی ے. */
+.post-body.is-ruling.urdu u,
+.post-body.is-ruling .urdu u { text-underline-offset: 0.4em; text-decoration-thickness: 1px; }
+/* — one attester from the next: the lines of one are close, so the step
+     to the next person has to be plainly more. */
+.post-body.is-ruling > p:not(.space-tight) + p.space-tight { margin-top: 1em; }
+/* — the signature stood on two edges: Arabic lines right, the Latin name
+     and its lines left, 690px apart on a wide screen. One block, one edge:
+     the page's own. */
+.post-body.is-ruling.urdu > p.latin.align-right { text-align: right; }
+.post-body.is-ruling.latin > p.arabic.align-left { text-align: left; }
 /* A ruling read on its page still has a signed original to hand over. */
 .post-files { margin-top: 36px; }
 .post-body mark { background: var(--mark-ground); color: inherit; padding: 0 0.15em; border-radius: 2px; }

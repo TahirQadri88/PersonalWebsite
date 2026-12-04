@@ -431,6 +431,60 @@
       });
     }
 
+    /* Citations inside a line. Word colours the surah's name, sets the
+       numbers plain and opens the bracket in a third run, so a citation
+       rarely sits inside one mark: (البقرة 2:275) came out half Naskh and
+       half Nastaliq, at the verse's own size. So the marks inside a
+       citation are dropped — it is one quiet thing — and the marks that
+       were open around it are closed before it and opened again after.
+       Round brackets and the Qur'anic pair both count. A short one is
+       kept on one line: «(البقرة» at a line's end and «2:188)» on the
+       next is a citation nobody can read. */
+    function citeSpans(text) {
+      var out = '', stack = [], i = 0, n = text.length;
+      var CLOSERS = { '(': ')', '\uFD3F': '\uFD3E', '\uFD3E': '\uFD3F' };
+      while (i < n) {
+        var ch = text.charAt(i);
+        if (ch === OPEN) {
+          var code = text.charAt(i + 1);
+          if (code === 'a') {
+            var unit = text.indexOf(UNIT, i);
+            if (unit < 0) { out += text.slice(i); break; }
+            stack.push('a'); out += text.slice(i, unit + 1); i = unit + 1; continue;
+          }
+          stack.push(code); out += ch + code; i += 2; continue;
+        }
+        if (ch === CLOSE) { stack.pop(); out += ch; i += 1; continue; }
+        var closer = CLOSERS[ch];
+        if (closer && stack.indexOf('a') < 0 && stack.indexOf('c') < 0 && stack.indexOf('k') < 0) {
+          var j = i + 1, inner = [], plain = '', ok = false, depth = stack.slice();
+          while (j < n && j - i < 160) {
+            var cj = text.charAt(j);
+            if (cj === OPEN) { if (text.charAt(j + 1) === 'a') break; depth.push(text.charAt(j + 1)); j += 2; continue; }
+            if (cj === CLOSE) { depth.pop(); j += 1; continue; }
+            if (cj === closer) { ok = true; break; }
+            if (CLOSERS[cj] || cj === ')') break;
+            plain += cj; j += 1;
+          }
+          var words = plain.replace(/^[\s\u200E\u200F]+|[\s\u200E\u200F]+$/g, '').replace(/\s+/g, ' ');
+          if (ok && words.length >= 6 && words.length <= 110 &&
+              /[0-9\u0660-\u0669\u06F0-\u06F9]/.test(words) && /[A-Za-z\u0600-\u06FF]{2}/.test(words) &&
+              !/^(d\.|b\.|r\.|c\.)\s/i.test(words) && !/^(\u0645\u062A\u0648\u0641|\u0645\.)/.test(words)) {
+            /* `k` is a citation short enough to stay on one line. */
+            out += stack.map(function () { return CLOSE; }).join('') +
+              OPEN + (words.length <= 26 ? 'k' : 'c') + ch + words + closer + CLOSE +
+              depth.map(function (m) { return OPEN + m; }).join('');
+            stack = depth; i = j + 1; continue;
+          }
+        }
+        out += ch; i += 1;
+      }
+      /* Marks left holding nothing (opened only to be closed) are dropped. */
+      var before;
+      do { before = out; out = out.replace(/\u0002[^a\u0002\u0003](\s*)\u0003/g, '$1'); } while (out !== before);
+      return out;
+    }
+
     function blockFor(p, bodyOf, quote) {
       var ctx = { fonts: {}, chars: 0, base: base,
                   heading: /^(heading|title|عنوان)/.test(styleName(p)) };
@@ -473,14 +527,7 @@
          marked as one, so the page can set every citation in one quiet
          colour. Brackets holding a number and a word; a mark may sit whole
          inside them, never half. */
-      if (!cite) {
-        text = text.replace(/\(((?:[^()\u0002\u0003\u001F]|\u0002[^a][^()\u0002\u0003\u001F]*\u0003)*)\)/g, function (m, inner, at, all) {
-          var words = inner.replace(/\u0002.|\u0003/g, '');
-          if (words.length < 6 || !/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(words) || !/[A-Za-z\u0600-\u06FF]{2}/.test(words)) return m;
-          if (all.slice(Math.max(0, at - 2), at) === OPEN + 'c') return m;
-          return OPEN + 'c' + m + CLOSE;
-        });
-      }
+      if (!cite) text = citeSpans(text);
       var tokens = '';
       if (lang) tokens += '[' + lang + '] ';
       var jc = attr(pProp(p, 'jc'), 'val');

@@ -31,8 +31,8 @@ var attest = [
 function tight(lines) { return lines.map(function (l, i) { return i < lines.length - 1 ? mark(l, 'st') : l; }); }
 function small(t) { return '\u0002s' + t + '\u0003'; }
 var SIGN = tight([
-  '[ar] \u0002b(المُتَخَصّصّ فى الفِقهِ الإسلَامِى)\u0003',
-  '[ar] ' + small('بـ دارالإفتاء النّور، جمعية اشاعة أهل السنّة (باكستان)، كراتشى'),
+  '[ar] [l] \u0002b(المُتَخَصّصّ فى الفِقهِ الإسلَامِى)\u0003',
+  '[ar] [l] ' + small('بـ دارالإفتاء النّور، جمعية اشاعة أهل السنّة (باكستان)، كراتشى'),
   '[en] \u0002bAbul Laith Muhammad Tahir Qadri\u0003',
   '[en] ' + small('Dars e Nizami with Specialization in Hanafi Jurisprudence'),
   '[en] ' + small('ACCA (Affiliate), MA Islamic Studies, Bachelors (Commerce) (UOK)'),

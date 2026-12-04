@@ -2423,6 +2423,9 @@
     A: { open: '<span class="arabic-inline" lang="ar" dir="rtl">', close: '</span>' },
     /* A citation: the source in brackets after the words it sources. */
     c: { open: '<span class="cite">', close: '</span>' },
+    /* …and one short enough to be kept on a single line: «(البقرة» ending
+       a line and «2:188)» starting the next is no citation at all. */
+    k: { open: '<span class="cite cite-short">', close: '</span>' },
     /* The codes are the characters every markup language already uses
        for these three, which is the only reason to prefer one letter
        over another here: nobody has to remember an arbitrary mapping to
@@ -2451,6 +2454,7 @@
     if (el.classList.contains('ink-moss')) return 'n';
     if (tag === 'MARK') return 'h';
     if (el.classList.contains('arabic-inline')) return 'A';
+    if (el.classList.contains('cite-short')) return 'k';
     if (el.classList.contains('cite')) return 'c';
     return '';
   }

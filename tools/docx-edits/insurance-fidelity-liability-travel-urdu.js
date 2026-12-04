@@ -23,12 +23,12 @@ function small(t) { return '\u0002s' + t + '\u0003'; }
 var SIGN = tight([
   '[ar] \u0002b(المُتَخَصّصّ فى الفِقهِ الإسلَامِى)\u0003',
   '[ar] ' + small('بـ دارالإفتاء النّور، جمعية اشاعة أهل السنّة (باكستان)، كراتشى'),
-  '[en] \u0002bAbul Laith Muhammad Tahir Qadri\u0003',
-  '[en] ' + small('Dars e Nizami with Specialization in Hanafi Jurisprudence'),
-  '[en] ' + small('ACCA (Affiliate), MA Islamic Studies, Bachelors (Commerce) (UOK)'),
-  '[en] ' + small('Research Fellow at Dar ul Ifta AnNoor, Jamiat Ishaat Ahlus Sunnah Pakistan'),
+  '[en] [r] \u0002l\u0002bAbul Laith Muhammad Tahir Qadri\u0003\u0003',
+  '[en] [r] ' + small('Dars e Nizami with Specialization in Hanafi Jurisprudence'),
+  '[en] [r] ' + small('ACCA (Affiliate), MA Islamic Studies, Bachelors (Commerce) (UOK)'),
+  '[en] [r] ' + small('Research Fellow at Dar ul Ifta AnNoor, Jamiat Ishaat Ahlus Sunnah Pakistan'),
   '[ur] ' + small('۲۵، دسمبر ۲۰۲۴ ء بمطابق 22 جمادیٰ الاخریٰ، ۱۴۴۶ھ۔'),
-  '[en] ' + small('Fatwa no. TF-2034')
+  '[en] [r] ' + small('Fatwa no. TF-2034')
 ]);
 var cut = -1;
 b.forEach(function (x, i) { if (cut < 0 && x.indexOf('(المُتَخَصّصّ') >= 0) cut = i; });
