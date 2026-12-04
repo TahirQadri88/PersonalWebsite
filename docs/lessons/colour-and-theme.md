@@ -438,3 +438,8 @@ failures — it did not walk up to the ruling cards' own light background.
 the structural finding behind the separator: the fault lived in a
 one-off literal rather than in the system, which is also why nothing had
 ever questioned it.
+
+## The file button's night face is its own token
+Measured by the colour audit: the "Read the PDF" button was `--moss-deep` at night, 1.23 against the page ground — a
+tinted strip, not a control. `--moss-deep` is also a GROUND (the header mark, the rulings slab), so lifting it would
+have moved those too. `--file-face` is the button's own token: `--moss-deep` by day, `#234534` at night (1.55).

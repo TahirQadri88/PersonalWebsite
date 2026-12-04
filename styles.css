@@ -17,6 +17,7 @@
   --line: #dcdfd4;
   --moss: #2d5749;
   --moss-deep: #15342b;
+  --file-face: var(--moss-deep);
 
   /* Gold has two values: one that passes contrast on cream,
      one that passes on the dark green. Never swap them. */
@@ -2261,6 +2262,11 @@ details[open] > summary .toggle { transform: rotate(45deg); }
 }
 
 /* An English tag keeps the UI font — Nastaliq has no Latin to draw. */
+/* An Urdu tag is a label, not prose: `.urdu` in the phone block below set
+   it at 20px — larger on a phone than on a desktop (14px), backwards, and
+   at 14px Nastaliq is barely legible. One size at every width. The doubled
+   class outranks that bare `.urdu`. */
+.tag.urdu.urdu { font-size: 17px; line-height: 1.9; }
 .tag.latin {
   font-family: var(--font-ui);
   font-size: 12px;
@@ -2453,6 +2459,7 @@ details[open] > summary .toggle { transform: rotate(45deg); }
                                    move must not move its ink either. */
     
     --moss-deep: #1A3428;
+    --file-face: #234534;       /* the file button's face: --moss-deep was 1.23 against the night ground, a tinted strip and not a control; 1.55 here, label still 10:1. Its own token, because --moss-deep is also a GROUND (the header mark, the rulings slab) */
     --footer-ground: #14241D;
     --button-face: #273229;
     --button-face-warm: #2D3830;
@@ -2554,6 +2561,7 @@ details[open] > summary .toggle { transform: rotate(45deg); }
                                    move must not move its ink either. */
     
     --moss-deep: #1A3428;
+    --file-face: #234534;       /* the file button's face: --moss-deep was 1.23 against the night ground, a tinted strip and not a control; 1.55 here, label still 10:1. Its own token, because --moss-deep is also a GROUND (the header mark, the rulings slab) */
     --footer-ground: #14241D;
     --button-face: #273229;
     --button-face-warm: #2D3830;
@@ -2798,7 +2806,13 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
   font-weight: 700;
   text-decoration: none;
   border-bottom: 2px solid currentColor;
+  /* Measured by tapping (elementFromPoint): the link's hit area was its
+     26px box, where every other text link reaches 48px through a padded
+     ::after. The same pad, and the margin below given back so nothing
+     moves. */
+  position: relative;
 }
+.back-link::after { content: ""; position: absolute; inset: -11px -6px; }
 /* balance shares the words evenly between however many lines a title
    takes, instead of filling the first and leaving whatever is left on
    its own. "شیئرز کی شرعی اسکریننگ پر تحفظات" was breaking on a phone
@@ -2922,7 +2936,7 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
   text-align: right;
 }
 .work-page-files { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 22px; }
-.work-page-files .button { background: var(--moss-deep); color: var(--on-button-dark); }
+.work-page-files .button { background: var(--file-face); color: var(--on-button-dark); }
 /* Here the pair stacks: the button reads it, the line under it saves it.
    Side by side, six charts would have made twelve things in a row. */
 /* Read-online and Download stack here, and each carries a pad 13px
