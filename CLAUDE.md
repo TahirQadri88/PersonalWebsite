@@ -31,6 +31,8 @@ script.js      homepage rendering, category nav, search
 work.js        the work.html fallback above — nothing else uses it
 admin.html     form editor — publishes to GitHub, or hands you the files
 admin.css admin.js   its styles and logic, loaded by nothing else
+docx-import.js reads a Word .docx in the browser into the editor's post markup (admin.html only;
+                 test/docx.mjs, ~2 s). Fonts decide a run's ROLE, never get copied
 worker/        the editor's backend — Cloudflare Worker, deployed separately
 test/          the browser suites — see "The suites" under Working on this
 tools/check.mjs  the library's consistency check — plain Node, under a second; also warns
@@ -176,6 +178,7 @@ on a re-run, write it down and carry on. Do not stop to fix it unless asked.
 | --- | --- |
 | `script.js`, `common.js`, or the library's CSS | `node test/homepage.mjs` |
 | `admin.js` | `node test/editor.mjs` |
+| `docx-import.js` | `node test/docx.mjs` |
 | `worker/` | `node worker/test.mjs` |
 | `content.js`, `sitemap.xml`, a page, a file | `node tools/check.mjs` — always, it takes a second |
 

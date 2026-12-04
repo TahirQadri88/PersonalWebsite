@@ -5332,6 +5332,50 @@
       bodyField.appendChild(bodyField.group(writing.node));
       var bodyNote = el('p', 'hint');
       bodyField.appendChild(bodyNote);
+
+      /* Import a Word file. The converter lives in docx-import.js and runs
+         here, in the browser — the Worker never sees the .docx. What it
+         could not keep is listed under the button, not dropped quietly. */
+      var wordRow = el('div', 'word-import');
+      var wordButton = el('button', 'button', 'Import a Word file');
+      wordButton.type = 'button';
+      var wordInput = document.createElement('input');
+      wordInput.type = 'file';
+      wordInput.accept = '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      wordInput.hidden = true;
+      var wordReport = el('div', 'hint word-report');
+      wordReport.setAttribute('role', 'status');
+      wordButton.addEventListener('click', function () { wordInput.click(); });
+      wordInput.addEventListener('change', function () {
+        var file = wordInput.files && wordInput.files[0];
+        wordInput.value = '';
+        if (!file) return;
+        wordReport.textContent = 'Reading ' + file.name + '…';
+        if (!window.DocxImport) { wordReport.textContent = 'The Word importer did not load. Reload this page and try again.'; return; }
+        file.arrayBuffer().then(window.DocxImport.convert).then(function (result) {
+          if (!result.text) { wordReport.textContent = 'That file has no words in it.'; return; }
+          if ((bodies[record.id] || '').trim() &&
+              !window.confirm('Replace the writing in this piece with ' + file.name + '?')) {
+            wordReport.textContent = ''; return;
+          }
+          bodies[record.id] = result.text;
+          writing.setText(result.text);
+          markDirty();
+          wordReport.textContent = 'Imported ' + result.blocks + ' paragraphs from ' + file.name + '.' +
+            (result.report.length ? ' Not kept:' : ' Everything in it was kept.');
+          if (result.report.length) {
+            var list = el('ul');
+            result.report.forEach(function (r) { list.appendChild(el('li', '', r.n + ' × ' + r.label)); });
+            wordReport.appendChild(list);
+          }
+        }).catch(function (error) {
+          wordReport.textContent = error && error.message ? error.message : 'That file could not be read. Save it from Word as .docx and try again.';
+        });
+      });
+      wordRow.appendChild(wordButton);
+      wordRow.appendChild(wordInput);
+      wordRow.appendChild(wordReport);
+      bodyField.appendChild(wordRow);
       fields.appendChild(bodyField);
 
       languageChanged.push(function (language) { writing.setLanguage(language); });

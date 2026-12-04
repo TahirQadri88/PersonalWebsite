@@ -1413,3 +1413,14 @@ card; one edit sends that record and no other; the tick sends the
 library again; and that is more than an ordinary publish sends. The last
 one is there because the first three would all pass on an editor that
 sent nothing at all.
+
+
+## Word import reads the .docx, and fonts only name a role
+Mammoth keeps structure and drops direction, alignment, colour, borders and shading by design; docx-preview
+keeps nearly all of it but draws a fixed Word page. Neither suits a responsive site, so `docx-import.js` reads
+`document.xml` itself and writes the editor's own markup. It runs in the browser (the free Worker's 10 ms of CPU
+is never used). A Word font name is never copied: Jameel/Mehr -> Urdu, Aslam -> the bold heading role,
+Amiri/Lotus Linotype/Al Qalam Quranic -> Arabic. Al Qalam Quranic is not served by the site; the report says so.
+A footnote reference run carries its own superscript style — apply `^` once, or the mark nests (`test/docx.mjs`
+holds this). Not kept yet and reported, never dropped quietly: colour, highlight, tables (read out as paragraphs),
+pictures (extracted, not placed).
