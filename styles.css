@@ -1538,6 +1538,9 @@ details[open] > summary .toggle { transform: rotate(45deg); }
   width: min(100%, 420px);
   height: auto;
   margin: 0 0 6px auto;
+  /* Ink: the path is filled with currentColor. --gold is the ink gold, with
+     a night value of its own. */
+  color: var(--gold);
 }
 .intro-body > p { margin: 0 0 24px; color: var(--ink-quiet); }
 

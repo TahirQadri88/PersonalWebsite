@@ -1528,7 +1528,11 @@ try {
     const weigh = async (path) => Math.round((await stat(join(ROOT, path))).size / 1024);
     const mehr = await weigh('files/fonts/mehr-nastaliq-web.woff2');
     const aslam = await weigh('files/fonts/Aslam.woff2');
-    const callig = await weigh('files/images/name-calligraphy.png');
+    /* The name in calligraphy is drawn inline in the page now — a path in
+       an <svg>, not a picture file — so what it weighs is that markup. */
+    const home = await readFile(join(ROOT, 'index.html'), 'utf8');
+    const drawn = (home.match(/<svg class="bio-calligraphy"[\s\S]*?<\/svg>/) || [''])[0];
+    const callig = Math.round(Buffer.byteLength(drawn) / 1024);
     const css = await readFile(join(ROOT, 'styles.css'), 'utf8');
     t('both self-hosted fonts are served as woff2 first',
       /mehr-nastaliq-web\.woff2"\) format\("woff2"\)/.test(css) &&
@@ -1538,7 +1542,7 @@ try {
       /Aslam\.ttf"\) format\("truetype"\)/.test(css));
     t(`Mehr is ${mehr}KB, under 70`, mehr < 70, String(mehr));
     t(`Aslam is ${aslam}KB, under 70`, aslam < 70, String(aslam));
-    t(`the calligraphy is ${callig}KB, under 40`, callig < 40, String(callig));
+    t(`the calligraphy is ${callig}KB, under 40`, callig > 0 && callig < 40, String(callig));
   }
 
   /* ---- the characters this library is actually written in ----

@@ -1659,3 +1659,12 @@ set, which is a bigger decision than the benefit.
 Its other findings were decisions, not slop: 63% of spacing values off a
 4px grid (the rhythm is tuned to Nastaliq leading), the gold corner light
 in the hero (the ornament's own), a gold italic in the headline.
+
+## The name in calligraphy is a path in the page, filled with the site's gold
+A set of SVGs of the name arrived (two styles, black/gold/white): `files/images/calligraphy/`. The old picture was a
+navy PNG with a white outline, which showed as a halo on the night ground. Style 1 replaces it — the proportions the
+old picture had — drawn INLINE (`bioCalligraphy` in admin.js writes it into the homepage and the author page) with
+`fill="currentColor"` and `color: var(--gold)`, so it is the ink gold by day and by night and sharp at any size.
+Not `<img src=….svg>` (it cannot take the page's colour) and not a CSS mask (refused from file://, and a refused mask
+draws nothing). Its coordinates are as drawn: rounding them to a tenth merged neighbouring numbers ("2.3" then ".95"
+became "2.31") and the drawing came out as two dots — the measured box was right and the page was empty. Looked at.
