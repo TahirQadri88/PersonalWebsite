@@ -181,6 +181,7 @@ does not wait to be asked.
 | Before a merge that changes JS or CSS | `code-review`; `simplify` for cleanups |
 | The editor, the Worker, anything that takes input or holds a key | `anthropic-skills:vibe-app-security-audit`, `security-review` |
 | A Word file, a PDF | `anthropic-skills:docx`, `anthropic-skills:pdf` |
+| A seal, calligraphy, a picture to vectorise, any SVG, an Islamic phrase or honorific as a drawing | `anthropic-skills:svg-vectorizer` — check its bundled Islamic pack first; safety-check every SVG before it ships |
 
 - More than one row usually applies — a fatwa page is type AND colour AND
   layout. Load each.
