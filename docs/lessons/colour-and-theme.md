@@ -443,3 +443,11 @@ ever questioned it.
 Measured by the colour audit: the "Read the PDF" button was `--moss-deep` at night, 1.23 against the page ground — a
 tinted strip, not a control. `--moss-deep` is also a GROUND (the header mark, the rulings slab), so lifting it would
 have moved those too. `--file-face` is the button's own token: `--moss-deep` by day, `#234534` at night (1.55).
+
+## The seal is drawn from the author's own vector stamp
+A set of SVGs of the round stamp arrived (black, gold, maroon, white, and the name without its ring):
+`files/images/stamp/`. The four `logo-circle-*.png` (favicon 32, header and phone icon 180, 512, 1024) are now
+rendered from `stamp-black.svg` — black ink on transparency, the circle at 92% of the square as before — so every
+page and the `--mark-brand` / `--mark-intro` filter chains that turn the black into gold and green keep working with
+no markup changed. Looked at in the header by day and night and in the introduction. The link-preview cards already
+drawn were not redrawn; a card drawn from now on takes the new seal.
