@@ -232,6 +232,9 @@
 .admin-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 4px; }
 .admin-preview .button { padding: 9px 16px; font-size: 13px; }
 .admin-preview .admin-error { margin: 0; }
+.admin-write-here { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.admin-write-here .button { padding: 9px 16px; font-size: 13px; }
+.admin-write-here .hint { margin: 0; flex: 1 1 220px; }
 .admin-preview .admin-error:empty { display: none; }
 .admin-danger { color: #a3341f; }
 

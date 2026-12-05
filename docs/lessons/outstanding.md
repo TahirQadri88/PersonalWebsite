@@ -27,7 +27,14 @@ live copy; every edit is also written to `localStorage`, offered back
 on load when it differs from the committed page, and cleared by a
 publish that really committed.
 
-### 2. A fatwa cannot be written at all
+### 2. ~~A fatwa cannot be written at all~~ — done, 5 December 2026
+
+**Done.** Decided the way the insurance fatwa proved: a ruling given `page: posts/<id>.html` is built like a post
+(`buildPost` sends a record with no category back to the rulings and prints its signed PDF as buttons), so a work's
+page stays purely derived. A ruling row has **Write this fatwa here**, which sets that page; the row then has the
+writing box, Import a Word file, tables, pictures, preview — and keeps its Files field for the signed PDF.
+The text below is the problem as it was first written.
+
 
 **2. A fatwa cannot be written at all**, which is what makes items 1
 and everything above it matter less than they should. `isPost` gates

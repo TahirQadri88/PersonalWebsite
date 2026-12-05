@@ -6216,7 +6216,39 @@
       } else {
         offerDraft(bodies[record.id] || '');
       }
-      return finish();
+      /* A ruling written here still has its signed PDF to keep: it goes on
+         to the Files field below rather than stopping at the writing. */
+      if (entry.category) return finish();
+    }
+
+    /* A fatwa written here. A ruling is a record of its signed PDF until
+       it is given a page of its own; with one it is built like a post —
+       the writing box, Word import, tables, pictures — and still listed
+       among the rulings (buildPost knows a record with no category is a
+       ruling). This is the switch, so the author never has to type a path
+       into content.js. Outstanding item 2, decided the way the insurance
+       fatwa already proved: the words live in posts/<id>.html, exactly as
+       a post's do, and a work's page stays purely derived. */
+    var writeHere = null;
+    if (!entry.category && !record.page && !record.app) {
+      writeHere = el('div', 'admin-write-here');
+      var writeButton = el('button', 'button', 'Write this fatwa here');
+      writeButton.type = 'button';
+      writeHere.appendChild(writeButton);
+      writeHere.appendChild(el('p', 'hint',
+        'Gives it a page of its own, with the writing box and Import a Word file. The signed PDF stays as its download.'));
+      writeButton.addEventListener('click', function (event) {
+        event.stopPropagation();
+        if (!record.id) { window.alert('Give this fatwa an Id first — it becomes the page’s address.'); return; }
+        if ((record.files || []).length && !window.confirm(
+          'This fatwa is already published as works/' + record.id + '.html. Its page will move to posts/' + record.id +
+          '.html; the old address keeps the last page it had. Continue?')) return;
+        record.page = 'posts/' + record.id + '.html';
+        bodies[record.id] = '';
+        markDirty();
+        render();
+        revealRow(record.id);
+      });
     }
 
     /* files */
@@ -6360,7 +6392,7 @@
        thought about belongs. */
     var order = [langField, titleField, subtitleField, subtitleUrField, bodyField,
       altField, descField, descUrField, bgField, bgUrField, tagField, kindField,
-      dateField, seeField, filesField, pageField,
+      dateField, seeField, writeHere, filesField, pageField,
       idField, moveField, tools].filter(Boolean);
     Array.prototype.slice.call(fields.children).forEach(function (part) {
       if (order.indexOf(part) === -1) order.push(part);
@@ -6911,7 +6943,9 @@
   function revealRow(id) {
     var rows = editor.querySelectorAll('.admin-row');
     for (var i = 0; i < rows.length; i += 1) {
-      if (rows[i].querySelector('.admin-row-id').textContent === id) {
+      /* The Site and About rows are .admin-row too, and have no id. */
+      var idNode = rows[i].querySelector('.admin-row-id');
+      if (idNode && idNode.textContent === id) {
         rows[i].open = true;
         rows[i].scrollIntoView({ block: 'center' });
         return;
