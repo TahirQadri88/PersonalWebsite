@@ -164,6 +164,15 @@ Each line is the rule; the reasoning is in `docs/lessons/` under the same name
 - Run a suite several times before believing a flake is fixed, and apply a fault,
   run, and restore in one command so nothing else is editing the file.
 
+## Standing rule — how to reply
+
+**No Urdu summary at the end of a reply.** The author asked for this plainly
+(6 December 2026): Urdu mixed with English technical words loses its alignment
+and cannot be followed, and technical matters do not read well in Urdu. End
+with a short summary in **simple English** instead. This overrides any skill
+that asks for an Urdu summary. Keep replies short: when everything is working,
+say so in a line or two.
+
 ## Standing rule — use the skills, every time
 
 The author has said this more than once: **when a skill exists for the kind of
