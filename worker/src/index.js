@@ -52,7 +52,7 @@ const GITHUB = 'https://api.github.com';
    writes any, which at least means nothing lands half done. The editor
    asks /version on load now, so the drift is said before anything is
    sent rather than after. */
-const WORKER_VERSION = '2026-12-04.1';
+const WORKER_VERSION = '2026-12-06.1';
 
 /* The token here can write to the repository, so this endpoint must not
    become a way to write anything anywhere. Only what the editor
@@ -104,7 +104,16 @@ const WRITABLE = [
      capital. Two segments exactly, and only the three raster types a
      browser shrinks to — never .svg, which is a document that can carry
      script, and never anything a server would read as a page. */
-  /^files\/media\/[a-z0-9-]+\/[a-z0-9-]+\.(jpg|png|webp)$/
+  /^files\/media\/[a-z0-9-]+\/[a-z0-9-]+\.(jpg|png|webp)$/,
+  /* One file per record, named by its id. Lowercase only, like the
+     pictures above: an id is checked for exactly these characters before
+     the editor will publish it, and every id in the library already is.
+     Beside them the one file that is not a record — the library's order
+     and the site's own words — named exactly, and the search text, which
+     is a script the homepage loads on the first search. */
+  /^records\/[a-z0-9-]+\.json$/,
+  /^records\/_library\.json$/,
+  /^search-index\.js$/
 ];
 
 const MAX_FILE_BYTES = 512 * 1024;
@@ -465,15 +474,37 @@ function checkFiles(files) {
    brace — without generating any code. */
 function checkContentParses(files) {
   const content = files.find((file) => file.path === 'content.js');
-  if (!content) return;
-  const text = content.text;
+  if (content) {
+    if (!/window\s*\.\s*siteContent\s*=/.test(content.text)) {
+      throw new HttpError(400, 'content.js does not set window.siteContent, so nothing was committed');
+    }
+    if (!/categories\s*:/.test(content.text)) {
+      throw new HttpError(400, 'content.js names no categories, so nothing was committed');
+    }
+    checkBrackets('content.js', content.text);
+  }
+  /* The search text is a script too, loaded by the homepage when somebody
+     searches. Broken, it costs the search its words, not the page — but
+     it is checked the same way, since it is no dearer to. */
+  const index = files.find((file) => file.path === 'search-index.js');
+  if (index) {
+    if (!/window\s*\.\s*siteSearchIndex\s*=/.test(index.text)) {
+      throw new HttpError(400, 'search-index.js does not set window.siteSearchIndex, so nothing was committed');
+    }
+    checkBrackets('search-index.js', index.text);
+  }
+  /* A record's own file and the library's order are data, and JSON.parse
+     builds no code, so they get the real test. */
+  files.filter((file) => /^records\//.test(file.path)).forEach((file) => {
+    let value;
+    try { value = JSON.parse(file.text); } catch (error) { value = undefined; }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new HttpError(400, `${file.path} is not a JSON object, so nothing was committed`);
+    }
+  });
+}
 
-  if (!/window\s*\.\s*siteContent\s*=/.test(text)) {
-    throw new HttpError(400, 'content.js does not set window.siteContent, so nothing was committed');
-  }
-  if (!/categories\s*:/.test(text)) {
-    throw new HttpError(400, 'content.js names no categories, so nothing was committed');
-  }
+function checkBrackets(name, text) {
 
   const pairs = { '}': '{', ']': '[', ')': '(' };
   const stack = [];
@@ -504,15 +535,15 @@ function checkContentParses(files) {
     if (ch === '{' || ch === '[' || ch === '(') stack.push(ch);
     else if (pairs[ch]) {
       if (stack.pop() !== pairs[ch]) {
-        throw new HttpError(400, `content.js has a stray ${ch}, so nothing was committed`);
+        throw new HttpError(400, `${name} has a stray ${ch}, so nothing was committed`);
       }
     }
   }
 
-  if (quote) throw new HttpError(400, 'content.js has a quote that is never closed, so nothing was committed');
-  if (comment === 'block') throw new HttpError(400, 'content.js has a comment that is never closed, so nothing was committed');
+  if (quote) throw new HttpError(400, `${name} has a quote that is never closed, so nothing was committed`);
+  if (comment === 'block') throw new HttpError(400, `${name} has a comment that is never closed, so nothing was committed`);
   if (stack.length) {
-    throw new HttpError(400, `content.js is missing ${stack.length} closing bracket${stack.length === 1 ? '' : 's'}, so nothing was committed`);
+    throw new HttpError(400, `${name} is missing ${stack.length} closing bracket${stack.length === 1 ? '' : 's'}, so nothing was committed`);
   }
 }
 

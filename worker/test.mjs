@@ -152,6 +152,34 @@ for (const path of ['404.html', 'about/index.html', '../index.html', 'index.htm'
   t(`  …but ${path} is not`, r.status===400 && /not a file the editor may write/.test(r.body.message), JSON.stringify(r));
 }
 
+/* ---- records/ and the search text --------------------------------
+
+   One json per record, named by its id; the library's order in one file
+   beside them; the posts' words in search-index.js. Ids are lowercase,
+   digits and hyphens — the editor refuses anything else before publish —
+   so that is exactly what the pattern takes, and nothing that climbs. */
+for (const [path, text] of [['records/zakat-tax-credit.json', '{ "id": "zakat-tax-credit" }\n'],
+                            ['records/a1-b2.json', '{}'],
+                            ['records/_library.json', '{ "categories": [], "rulings": [] }\n'],
+                            ['search-index.js', 'window.siteSearchIndex = { "a": { "text": "words { and } [" } };\n']]) {
+  r = await post([{path, text}], JWT);
+  t(`${path} is a file the editor may write`, r.status===200, JSON.stringify(r).slice(0,200));
+}
+for (const path of ['records/../x.json', 'records/a/b.json', 'records/x.js', 'records/X.json',
+                    'records/a.json.html', 'records/_other.json', 'records/.json',
+                    'search-index.json', 'files/search-index.js', 'records/a b.json']) {
+  r = await post([{path, text:'{}'}], JWT);
+  t(`  …but ${path} is not`, r.status===400 && /not a file the editor may write/.test(r.body.message), JSON.stringify(r));
+}
+r = await post([{path:'records/a.json', text:'{ "id": "a", '}], JWT);
+t('a record json that does not parse is refused', r.status===400 && /not a JSON object/.test(r.body.message), JSON.stringify(r));
+r = await post([{path:'records/a.json', text:'[1,2]'}], JWT);
+t('  …and so is one that is not an object', r.status===400 && /not a JSON object/.test(r.body.message), JSON.stringify(r));
+r = await post([{path:'search-index.js', text:'window.siteSearchIndex = { "a": { "text": "x" } '}], JWT);
+t('search-index.js cut short is refused', r.status===400 && /search-index\.js is missing/.test(r.body.message), JSON.stringify(r));
+r = await post([{path:'search-index.js', text:'var x = {};'}], JWT);
+t('search-index.js that sets nothing is refused', r.status===400 && /siteSearchIndex/.test(r.body.message), JSON.stringify(r));
+
 r = await post([{path:'content.js',text:'window.siteContent = { rulings: [] };'}], JWT);
 t('content.js with no categories is refused', r.status===400 && /categories/.test(r.body.message), JSON.stringify(r));
 
