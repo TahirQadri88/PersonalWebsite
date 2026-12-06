@@ -95,6 +95,10 @@ against them, rather than trusting anyone to look up.
 - **A tab older than the served editor** says so on load, without erasing
   what the Worker check said in the same box, and says nothing at all when
   it cannot tell.
+- **records/ and search-index.js as it writes them are the ones in the
+  branch**, the same as content.js; a publish with nothing edited sends no
+  record's json, one edit sends that one record's json, and Rebuild every
+  page sends them all.
 
 The round trip is why the box and the file must agree down to the order
 of the classes on an element. Nothing renders differently for it, but a
@@ -238,6 +242,11 @@ geometry, which is why this test measures rather than reads.
 - **The rail says where you are** — `aria-current` follows the section you
   are reading, and moving it scrolls the rail and not the page.
 - **Nothing pushes the page sideways**, at nine widths from 1920 to 380.
+- **The posts' words arrive with the first search** — content.js no longer
+  carries them, the homepage has not loaded search-index.js before anyone
+  searches, and a word only one post's body says finds that post once it
+  has. Proved by not loading the file: this group and three older search
+  assertions went red.
 
 ## When it fails
 
@@ -285,6 +294,11 @@ that can write to the repository.
   `EDITOR_EMAIL` that fails *open*, dropping the second publish lock. The
   three settings the repository does not know are commented out instead,
   and the deploy passes `--keep-vars`.
+- **records/ and search-index.js** are writable exactly: a lowercase id
+  `.json`, `_library.json`, and `search-index.js` — not `records/../x.json`,
+  `records/a/b.json`, `records/x.js` or a capital. A record's json must
+  parse as an object, and search-index.js must set `window.siteSearchIndex`
+  and balance its brackets.
 
 ## When it fails
 
