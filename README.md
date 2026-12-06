@@ -7,8 +7,10 @@ A plain static website. No build step, no framework, no server code. Double-clic
 
 | File | What it is |
 | --- | --- |
-| `content.js` | **Everything you edit.** All works, categories, fatawa, links |
-| `admin.html` | A form for editing `content.js` without touching the code |
+| `records/` | **Everything you edit.** One file per work, post, fatwa and app — `records/<id>.json` — and `records/_library.json`: the categories, the order of everything, and the site's own words |
+| `content.js` | **Generated** from `records/` — the one file every page loads. Never edited by hand |
+| `search-index.js` | **Generated** — the full words of every post, loaded only when somebody searches |
+| `admin.html` | A form for editing the library without touching the code |
 | `worker/` | The editor's backend, so publishing needs no token on your device |
 | `posts/` | One HTML file per post — written by `admin.html`, not by hand |
 | `works/` | One HTML file per work and fatwa — also written by `admin.html`, not by hand |
@@ -26,8 +28,10 @@ A plain static website. No build step, no framework, no server code. Double-clic
 double-clicking it. Every work and fatwa appears as a form. Add, edit, reorder
 or delete, then press **Publish** and it commits to GitHub for you. It checks
 the file parses before sending anything, so a stray comma cannot take the
-library down, and it writes `content.js` and `sitemap.xml` in the same commit,
-so they cannot fall out of step.
+library down, and it writes the record's own `records/<id>.json`, `content.js`
+and `sitemap.xml` in the same commit, so they cannot fall out of step. A
+publish sends only the records you changed, so changing one fatwa changes one
+file under `records/`.
 
 **Files…** does the same work but hands you the text instead, to paste in by
 hand — useful if you would rather not keep a token.
@@ -36,20 +40,22 @@ hand — useful if you would rather not keep a token.
 
 1. Copy the PDF into the `files/` folder. Use a lowercase name with hyphens and
    no spaces — `ilm-ul-meerath.pdf`, not `Ilm ul Meerath Final (2).pdf`.
-2. Open `content.js`, find the right category, and add an entry to its `works` list:
+2. Make `records/ilm-ul-meerath.json` — the file name is the id — and add the
+   id to its category's `works` list in `records/_library.json`, where the
+   list's order is the order on the page:
 
-```js
+```json
 {
-  id: "ilm-ul-meerath",
-  title: "علم المیراث",
-  language: "ur",
-  kind: "رسالہ",
-  description: "One or two lines about it.",
-  descriptionUr: "وہی بات اردو میں۔",
-  tags: ["میراث"],
-  files: [
-    { label: "Urdu PDF", url: "files/ilm-ul-meerath.pdf" },
-    { label: "Slides", url: "files/ilm-ul-meerath-slides.pdf" }
+  "id": "ilm-ul-meerath",
+  "title": "علم المیراث",
+  "language": "ur",
+  "kind": "رسالہ",
+  "description": "One or two lines about it.",
+  "descriptionUr": "وہی بات اردو میں۔",
+  "tags": ["میراث"],
+  "files": [
+    { "label": "Urdu PDF", "url": "files/ilm-ul-meerath.pdf" },
+    { "label": "Slides", "url": "files/ilm-ul-meerath-slides.pdf" }
   ]
 }
 ```
@@ -57,9 +63,10 @@ hand — useful if you would rather not keep a token.
 3. Add a matching line to `sitemap.xml`, copying one of the existing `<url>`
    blocks and changing the id. Without it search engines will not find the
    new work.
-4. Save, and run `node tools/build-pages.mjs` from the repository. It writes the
-   work's own page and its link-preview card exactly as **Publish** would, and
-   says if anything else had fallen out of step. (It needs Playwright: run
+4. Save, and run `node tools/build-pages.mjs --from-records` from the
+   repository. It rebuilds `content.js` from `records/`, and writes the work's
+   own page and its link-preview card exactly as **Publish** would, and says if
+   anything else had fallen out of step. (It needs Playwright: run
    `npm install` in `test/` once.) `node tools/check.mjs` then says whether the
    entry, its files and the sitemap line agree.
 5. Refresh the page.
@@ -88,7 +95,7 @@ WhatsApp, Google and the rest to read straight off the file — they never run
 the page's script, so those three things have to already be in the file they
 fetch, not filled in afterwards. That's also why `admin.html` regenerates
 every one of them on every **Publish**: nothing about a work is written down
-anywhere except `content.js`, so keeping its page correct just means building
+anywhere except its record, so keeping its page correct just means building
 it again from there each time, the same as `sitemap.xml` already is.
 
 **`files`** can point at a Google Drive link just as easily as a local file. Leave
@@ -200,14 +207,16 @@ after it will as well.
 
 ## Adding a fatwa
 
-Same shape, added to the `rulings` list at the bottom of `content.js`. Fatawa get
-their own detail pages too, so `files` works there as well.
+Same shape: `records/<id>.json`, and the id added to the `rulings` list in
+`records/_library.json`. Fatawa get their own detail pages too, so `files`
+works there as well.
 
 ## Adding a category
 
-Copy a whole category block in `content.js` and give it a new English `id`. It
-appears in the category bar automatically. To reorder categories, move the blocks
-— the page follows the file.
+Copy a whole category block in `records/_library.json` and give it a new
+English `id`. It appears in the category bar automatically. To reorder
+categories, move the blocks — the page follows the file. Then
+`node tools/build-pages.mjs --from-records`.
 
 ## Publishing from the editor
 

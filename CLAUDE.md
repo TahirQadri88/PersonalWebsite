@@ -11,7 +11,7 @@ Plain static HTML, CSS and vanilla JS. **No build step, no framework, no
 dependencies.** Opening `index.html` from the file system must keep working —
 do not introduce anything that requires bundling, `npm run`, or a dev server.
 Deployed on GitHub Pages by `.github/workflows/pages.yml`: every push to `main`
-publishes a copy with `docs/ test/ tools/ worker/ CLAUDE.md README.md` taken
+publishes a copy with `docs/ test/ tools/ worker/ records/ CLAUDE.md README.md` taken
 out, once `node tools/check.mjs` passes. Those paths are not on the live site.
 
 The one exception is `worker/`, which is not part of the site: a Cloudflare
@@ -21,7 +21,10 @@ Delete it and every page still works. Never let it become a dependency.
 ## Layout
 
 ```
-content.js     the only file that holds content — works, categories, fatawa
+records/       THE CONTENT: one <id>.json per work, post, fatwa and app, and
+                 _library.json — categories, the order of everything, the site's words
+content.js     GENERATED from records/ (same global, every page loads it) — never hand-edit
+search-index.js  GENERATED: every post's words, loaded by the homepage on its first search
 files/         PDFs and documents
 index.html     homepage
 work.html      an old work.html?work=<id> link — redirects to works/, or renders
@@ -40,6 +43,7 @@ tools/check.mjs  the library's consistency check — plain Node, under a second;
 tools/slim-pdf.sh  cuts a PDF's embedded fonts to what it draws; replaces it only if the text,
                  pages and ink are unchanged (needs pikepdf, fonttools, poppler, gs, imagemagick)
 tools/build-pages.mjs  writes every generated page as admin.html would (needs test/'s Playwright)
+                 `--from-records` after a hand edit of records/: rebuilds content.js and the pages
                  `--docx <id>=<file.docx> [--edit <id>=tools/docx-edits/<id>.js]` publishes a
                  Word file as that record's page in ONE command: import, pages, sitemap line
 tools/look.mjs   a whole page at phone width as sheets of four columns, to be READ before
@@ -74,13 +78,17 @@ Each line is the rule; the reasoning is in `docs/lessons/` under the same name
 
 **Content and structure**
 
-- All content lives in `content.js`. Never hardcode a work into `index.html`.
+- All content lives in `records/`; `content.js` is generated from it. Never hand-edit
+  `content.js`, never hardcode a work into `index.html`. After a hand edit of
+  `records/`, run `node tools/build-pages.mjs --from-records`; `tools/check.mjs` fails
+  while the two disagree.
 - IDs are permanent. Never regenerate them from array position, never rename one.
 - A work with no files renders as "Not published here yet". That is a normal state.
 - All strings from `content.js` go through `site.escapeHtml` before `innerHTML`.
-- Adding a work by hand means editing `sitemap.xml` too, then `node tools/build-pages.mjs`
-  to write its page and card exactly as a publish would.
-- A new field must be added to `writeRecord` in `admin.js` or a publish drops it.
+- Adding a work by hand means `records/<id>.json`, its id in `records/_library.json`,
+  `sitemap.xml` too, then `node tools/build-pages.mjs --from-records` to write
+  content.js, its page and card exactly as a publish would.
+- A new field must be added to `recordFields` in `admin.js` or a publish drops it.
 - A field the form offers and the page ignores is a button that does not do what it says.
 - A kind, a description and a date are each shown in the language the record reads in.
 - The site's own words about the library — the way back, More in, the meta line —
@@ -247,7 +255,7 @@ Which suite covers what, for reading a CI failure or debugging one:
 | `admin.js` | `node test/editor.mjs` |
 | `docx-import.js` | `node test/docx.mjs` |
 | `worker/` | `node worker/test.mjs` |
-| `content.js`, `sitemap.xml`, a page, a file | `node tools/check.mjs` — always, it takes a second |
+| `records/`, `content.js`, `sitemap.xml`, a page, a file | `node tools/check.mjs` — always, it takes a second |
 
 - **Content-only changes** — a new post, a PDF, a text fix, nothing in JS or
   CSS — skip the browser suites entirely. Run `node tools/check.mjs`; CI runs it

@@ -305,3 +305,69 @@ exactly as they were. `tools/check.mjs` now warns — never fails — when a
 file is heavier than what it is: a PDF by its largest embedded font and
 its size per page, an image by its size per megapixel. The cure for a new
 PDF is at export: embed only the characters used.
+
+---
+
+### One file per record: records/ is the source, content.js is built from it
+
+**One file per record: `records/` is the source, `content.js` is built
+from it.** (6 December 2026.) The author asked for it plainly: the
+library keeps growing, and every fatwa and every article should be its
+own file, so that updating one updates only that one, with everything
+else organised and mapped. content.js had become 155 KB, and two thirds
+of it was not records at all but the full text of every post, appended
+as `searchIndex` — loaded by every page in the library, including a
+booklet's page that only needed one title.
+
+The design, and why each part is the shape it is:
+
+- **`records/<id>.json`** holds exactly one record's fields, in the order
+  `recordFields` (admin.js) lists them. The file name is the id, which is
+  permanent and already restricted to `[a-z0-9-]`, so the Worker's
+  pattern is that and nothing wider. A publish sends the json of a record
+  only when that record's signature moved — the same rule as its page and
+  card — so a one-fatwa publish changes one json, its page and its card,
+  plus the files built from the whole library.
+- **`records/_library.json`** is everything that is not a record: the
+  site settings, the header, hero, introduction, contact and footer, the
+  categories' own fields, and the order and membership of the library as
+  lists of ids. Membership lives in one small place, so a json that no
+  record owns cannot come back into the library by being on disk.
+- **`content.js` stays**, same global and same shape, so no page changed
+  a line. It is generated — by the editor, in the same publish — and says
+  so at its top. It no longer carries the posts' words: 155 KB to 53 KB.
+- **`search-index.js`** (`window.siteSearchIndex`) is the old
+  searchIndex. Nothing loads it by default; the homepage asks for it the
+  first time its search box is focused or typed in, as a `<script>` so it
+  works from the file system, found beside whichever content.js the page
+  loaded. When it arrives every row's `data-search` is rewritten and the
+  current query runs again. Until then a search still works on titles,
+  descriptions and tags; if it fails, the count line says the search saw
+  titles and descriptions only. The fatawa page needs none of this: its
+  `data-search` is written into the file by the editor, from the words
+  the editor holds (`site.searchText(record, index)`), not from a global.
+- **One writer.** The initial records/ were written by
+  `node tools/build-pages.mjs --content` — the editor's own code, through
+  the Files… dialog — not by a conversion script, and the round trip was
+  checked: the new search index equals the old searchIndex, and the new
+  content.js equals the old one without it. After a hand edit of
+  records/, `build-pages.mjs --from-records` assembles the object in
+  Node, serves it to the editor *as* content.js, and the editor writes
+  every file.
+- **Drift fails the check.** tools/check.mjs fails if any record's json
+  differs from content.js field for field (key order included), if
+  _library.json's order, categories or words differ, or if
+  search-index.js does not run or lacks any post. An orphan json is a
+  **warning, not a failure**: a publish cannot delete a file, so failing
+  would stop the site going live after every deletion made from a phone,
+  and _library.json already keeps the orphan out. Remove it by hand.
+
+What it costs: two copies of every record in the repository (the json
+and its entry in content.js), held together only by the check; a Worker
+redeploy before the editor can publish (version 2026-12-06.1 — the
+editor warns on load against the older one, by design); one more
+request, about 100 KB, on the first search; and a reader who searches
+the instant the page opens sees body-only matches arrive a moment
+later. search-index.js grows with every post, and the Worker refuses any
+file over 512 KB — at roughly 6 KB a post that is years away, but it is
+the number to watch.
