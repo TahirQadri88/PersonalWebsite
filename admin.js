@@ -7596,16 +7596,6 @@
     offerFile('fatawa/index.html', buildFatawa());
     offerFile('author/index.html', buildAuthor());
 
-    /* The library's own files: its order and the site's words, the
-       search text, and one json per record — every record, always, the
-       same as a publish with no baseline sends. Same list as
-       filesToCommit, for the same reason as the landing pages above. */
-    offerFile('records/_library.json', buildLibrary());
-    offerFile('search-index.js', buildSearchIndexFile());
-    allRecords().forEach(function (entry) {
-      offerFile(recordPath(entry.record), buildRecordFile(entry.record));
-    });
-
     allRecords().forEach(function (entry) {
       if (isApp(entry)) {
         if (!entry.record.page) return;
@@ -7619,6 +7609,18 @@
         writtenWorks += 1;
         offerFile('works/' + entry.record.id + '.html', buildWork(entry.record, entry));
       }
+    });
+
+    /* The library's own files: its order and the site's words, the
+       search text, and one json per record — every record, always, the
+       same as a publish with no baseline sends. Same list as
+       filesToCommit, for the same reason as the landing pages above.
+       After the pages, so a record's page is still the first section
+       that names its id. */
+    offerFile('records/_library.json', buildLibrary());
+    offerFile('search-index.js', buildSearchIndexFile());
+    allRecords().forEach(function (entry) {
+      offerFile(recordPath(entry.record), buildRecordFile(entry.record));
     });
 
     var works = 0;

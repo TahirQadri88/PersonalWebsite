@@ -866,6 +866,66 @@ try {
     await context.close();
   }
 
+  /* ---- the posts' words arrive with the first search ------------------
+
+     content.js used to end with the full text of every post, two thirds
+     of its bytes, loaded by every page to show a title. The words are in
+     search-index.js now, fetched the first time the box is used. Two
+     things can go wrong with that, and this watches both: the words creep
+     back into content.js, or they never arrive and a search for something
+     only a post's body says finds nothing. The word is chosen here, from
+     the files, as one that is in a post's body and nowhere in content.js
+     — so before the index arrives nothing can match it. */
+  group('a word only a post\'s body says finds the post, once the words arrive');
+  {
+    const contentText = readFileSync(join(ROOT, 'content.js'), 'utf8');
+    const box = { window: {} };
+    new Function('window', readFileSync(join(ROOT, 'search-index.js'), 'utf8')).call(box, box.window);
+    const words = box.window.siteSearchIndex || {};
+    const lower = contentText.toLowerCase();
+    let pick = null;
+    for (const id of Object.keys(words)) {
+      const found = (String(words[id].text).match(/\b[a-z]{9,}\b/g) || [])
+        .find((w) => !lower.includes(w) && Object.keys(words).filter((other) => other !== id)
+          .every((other) => !String(words[other].text).toLowerCase().includes(w)));
+      if (found) { pick = { id, word: found }; break; }
+    }
+    t('a word only one post\'s body has was found to search for', !!pick, Object.keys(words).length + ' posts in search-index.js');
+    /* The whole of each post is no longer in the file every page loads.
+       Probed from the middle of each post: a post's opening line can
+       rightly be its description too (alfaz-ka-intikhab's is). */
+    const carried = Object.keys(words).filter((id) => {
+      const text = String(words[id].text);
+      return contentText.includes(text.slice(Math.floor(text.length / 2), Math.floor(text.length / 2) + 120));
+    });
+    t('content.js does not carry the posts\' words — ' + Object.keys(words).length + ' posts looked at',
+      Object.keys(words).length > 5 && carried.length === 0 && !/searchIndex/.test(contentText),
+      carried.join(', ') || 'searchIndex is still in content.js');
+    if (pick) {
+      const { context, page } = await open(1440);
+      const asked = [];
+      page.on('request', (r) => { if (/search-index\.js/.test(r.url())) asked.push(r.url()); });
+      const before = await page.evaluate(() => typeof window.siteSearchIndex);
+      t('  …and a page that has not searched has not loaded them', before === 'undefined' && asked.length === 0,
+        before + ', ' + asked.length + ' requests');
+      await page.locator('#work-search').click();
+      await page.keyboard.type(pick.word);
+      const shown = await page.waitForFunction((id) => {
+        const row = document.querySelector('[data-id="' + id + '"]');
+        return row && !row.hidden && /\d/.test(document.getElementById('search-count').textContent);
+      }, pick.id, { timeout: 8000 }).then(() => true, () => false);
+      const state = await page.evaluate((id) => ({
+        count: document.getElementById('search-count').textContent,
+        visible: [...document.querySelectorAll('.work[data-id], .ruling[data-id]')].filter((e) => !e.hidden)
+          .map((e) => e.getAttribute('data-id'))
+      }), pick.id);
+      t('typing "' + pick.word + '" finds ' + pick.id + ', and only it',
+        shown && state.visible.length === 1 && state.visible[0] === pick.id, JSON.stringify(state));
+      t('  …having loaded search-index.js once', asked.length === 1, asked.join(', ') || 'never asked for');
+      await context.close();
+    }
+  }
+
   /* ---- a search brings the reader to the results ----------------------
 
      Reported as *I search commodities it filters the page but mobile
