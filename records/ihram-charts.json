@@ -1,0 +1,38 @@
+{
+  "id": "ihram-charts",
+  "title": "احرامِ حج و عمرہ کے مسائل کے نقشہ جات و چارٹس",
+  "language": "ur",
+  "kind": "چارٹس",
+  "description": "Reference charts for the rulings of iḥrām in Ḥajj and ʿʿUmra.",
+  "descriptionUr": "حج و عمرہ کے احرام سے متعلق مسائل کے نقشہ جات، ایک نظر میں دیکھنے کے لیے۔",
+  "tags": [
+    "حج و عمرہ",
+    "احرام"
+  ],
+  "files": [
+    {
+      "label": "احرام کیا ہے",
+      "url": "files/presentations/hajj-charts/01-ehram-kya-hai.pdf"
+    },
+    {
+      "label": "میقات اور حدودِ حرم",
+      "url": "files/presentations/hajj-charts/02-meeqat-aur-hudood-e-haram.pdf"
+    },
+    {
+      "label": "احرام کے حرام کام",
+      "url": "files/presentations/hajj-charts/03-ehram-ke-haraam-kaam.pdf"
+    },
+    {
+      "label": "مکروہاتِ احرام",
+      "url": "files/presentations/hajj-charts/04-makroohat-e-ehram.pdf"
+    },
+    {
+      "label": "احرام کے جائز کام",
+      "url": "files/presentations/hajj-charts/05-ehram-ke-jaaiz-kaam.pdf"
+    },
+    {
+      "label": "جرم اور کفارے",
+      "url": "files/presentations/hajj-charts/06-jurm-aur-kaffaray.pdf"
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "site": {
+    "name": "Abul Laith Muḥammad Ṭāhir Qādrī An-Naʿīmī",
+    "nameUr": "أبو اللّیث محمد طاہر القادری النّعیمی",
+    "email": "tahir.razavi@gmail.com",
+    "baseUrl": "https://tahirqadri.com.pk/"
+  },
+  "nav": [
+    {
+      "text": "Author",
+      "href": "#about"
+    },
+    {
+      "text": "Library",
+      "href": "#library",
+      "echo": true
+    },
+    {
+      "text": "Fatāwā",
+      "href": "#rulings",
+      "echo": true
+    },
+    {
+      "text": "Contact",
+      "href": "#contact"
+    }
+  ],
+  "hero": {
+    "eyebrow": "Abul Laith Muḥammad Ṭāhir Qādrī An-Naʿīmī",
+    "eyebrowParts": [
+      "Abul Laith",
+      "Muḥammad Ṭāhir Qādrī",
+      "An-Naʿīmī"
+    ],
+    "headline": "A library of ",
+    "headlineEm": "useful knowledge.",
+    "copy": "Booklets, edited treatises, teaching charts, study material and fatāwā (rulings) — in Urdu, Arabic and English, for Islamic scholars, students of dars-e-niẓāmī and interested readers.",
+    "urdu": "کُتُب، رسائل، فتاویٰ، معلوماتی پمفلٹس اور پریزینٹیشنز",
+    "cta": "Browse the works"
+  },
+  "about": {
+    "label": "تعارفِ مصنّف",
+    "heading": "Abul Laith Muḥammad Ṭāhir Qādrī An-Naʿīmī",
+    "summary": "Teacher of dars-e-niẓāmī at Jamia tun Noor, Karachi since 2012, teaching Ṣiḥāḥ Sitta in Dawra-e-Ḥadīth and advanced fiqh texts in Takhaṣṣuṣ. Trained in Takhaṣṣuṣ fil Fiqh (Ḥanafī) and iftā under Shaykh al-Ḥadīth Dr. Muftī Muhammad Ataullah Naeemi.",
+    "bio": {
+      "openLabel": "Read the full introduction",
+      "openLabelUr": "تعارفِ مُصنّف",
+      "nameUr": "أبو اللّیث محمد طاہر القادری النّعیمی حفظہ اللہ",
+      "byline": "از قلم: علّامہ سیّد محمد منیز شاہ حفظہ اللہ، متخصِّص فی الفقہ الإسلامی، دارالاِفتاء النّور",
+      "prose": [
+        "اُستادِ محترم علّامہ محمد طاہر صاحب زِید مجدُہ ایک نہایت ذہین، نفیس اور سہل شخصیت کے مالک ہیں۔ شیخ الحدیث جامعۃ النّور و رئیس دارالإفتاء النّور ڈاکٹر مفتی محمد عطاء اللہ نعیمی مدظلہ کے ہونہار تلامذہ اور جامعۃ النّور کے قابل اساتذہ میں سے ہیں۔ ہماری کلاس کو تخصُّص سالِ اوّل میں آپ سے درِّ مختار کتاب البُیوع اور تخصُّص فی الفقہ سالِ دوم میں درِّ مختار کتاب الوقف اور سراجی فی المیراث پڑھنے کا موقع ملا۔ آپ نہ صرف متون کی اَحسن انداز میں تدریس کرتے ہیں بلکہ مسائل کو دورِ حاضر پر بھی منطبق فرماتے ہیں۔ مقام کا تقاضا اختصار کا ہے، لہٰذا مندرجہ ذیل تعارُف اِجمالی طور پر پیش کیا جاتا ہے۔"
+      ],
+      "facts": [
+        {
+          "term": "نام",
+          "value": "أبو اللیث محمد طاہر قادری نعیمی"
+        },
+        {
+          "term": "کنیت",
+          "value": "أبو اللیث"
+        },
+        {
+          "term": "مرشدِ گرامی",
+          "value": "حضرت علّامہ مولانا سیّد شاہ تراب الحق قادری نوری رحمۃ اللہ تعالیٰ علیہ"
+        },
+        {
+          "term": "تدریس",
+          "value": "جامعۃ النّور، کاغذی بازار، کراچی — ۲۰۱۲ء سے تاحال"
+        }
+      ],
+      "panels": [
+        {
+          "title": "تعلیمی سفر",
+          "kind": "ol",
+          "items": [
+            "میٹرک سائنس، سندھ بورڈ، ۲۰۰۴ء — اے ون گریڈ",
+            "انٹر کامرس، انٹر بورڈ سندھ، ۲۰۰۶ء — اے گریڈ",
+            "بی کام، کراچی یونیورسٹی، ۲۰۰۸ء — فرسٹ ڈویژن",
+            "ایم اے اسلامک اسٹڈیز، کراچی یونیورسٹی، ۲۰۱۹ء — فرسٹ ڈویژن",
+            "درسِ نظامی و دورۂ حدیث (۸ سالہ عالم کورس)، جامعۃ النّور (جمعیّت اشاعتِ اہلسنّت پاکستان)، نور مسجد، کاغذی بازار، کراچی — ۲۰۱۲ء",
+            "ACCA پروفیشنل سرٹیفیکیٹ — ۲۰۱۴ء",
+            "تخصُّص فی الفقہ الاسلامی (حنفی) اور شیخ الحدیث ڈاکٹر مفتی محمد عطاء اللہ نعیمی کی زیرِ سرپرستی تربیتِ اِفتاء — ۲۰۱۶ء سے جاری"
+          ]
+        },
+        {
+          "title": "تدریسی تجربہ",
+          "kind": "prose",
+          "items": [
+            "۲۰۱۲ء سے درسِ نظامی کی تدریس جاری ہے۔ گزشتہ کئی سالوں سے دورۂ حدیث شریف میں صحاح ستّہ اور تخصُّص فی الفقہ میں مختلف مُنتہیٰ کتب کی تدریس بھی جاری ہے۔"
+          ]
+        },
+        {
+          "title": "اجازات",
+          "kind": "ul",
+          "items": [
+            "اجازتِ حدیث — شیخ الحدیث حضرت علّامہ مولانا المفتی الدکتور محمد عطاء اللہ نعیمی",
+            "اجازت بالحدیث و الفقہ و التصوف — شیخ عبدالعزیز محمد سہیل الخطیب الحسنی، شیخ السجادہ الرفاعیہ و الشاذلیہ و القادریہ و النقشبندیہ، شام"
+          ]
+        },
+        {
+          "title": "اساتذۂ کرام",
+          "kind": "ul",
+          "items": [
+            "شیخ الحدیث حضرت علّامہ ڈاکٹر محمد عطاء اللہ نعیمی دامت برکاتہ العالیہ",
+            "حضرت علّامہ مولانا محمد عثمان برکاتی رحمہ اللہ — بانی جامعۃ النّور",
+            "حضرت علّامہ مولانا مفتی محمد ذاکر اللہ نقشبندی دامت برکاتہ العالیہ — مترجمِ کنزالایمان پشتو",
+            "حضرت علّامہ مولانا محمد مختار اشرفی دامت برکاتہ العالیہ",
+            "حضرت علّامہ مولانا محمد انیس برکاتی دامت برکاتہ العالیہ",
+            "حضرت علّامہ مولانا عبد المصطفیٰ اللہ رحم ہمدمی دامت برکاتہ العالیہ",
+            "وغیرہم"
+          ]
+        }
+      ],
+      "pdf": {
+        "label": "Open the introduction as a PDF",
+        "url": "files/introduction-to-author/introduction-to-author.pdf"
+      }
+    }
+  },
+  "contact": {
+    "label": "Get in touch",
+    "heading": "Questions, corrections, requests",
+    "copy": "Students and readers are welcome to write — whether about a ruling, a reference in one of the treatises, or a correction to something published here.",
+    "button": "Email"
+  },
+  "footer": {
+    "credit": "Urdu set in Mehr Nastaliq Web, CC BY-SA 4.0"
+  },
+  "categories": [
+    {
+      "id": "talifat",
+      "title": "Authored booklets",
+      "titleUr": "رسائل و تالیفات",
+      "blurb": "Original research and teaching booklets.",
+      "works": [
+        "saa-ki-tahqeeq",
+        "khutba-hajjatul-wida",
+        "nfts"
+      ]
+    },
+    {
+      "id": "tahqeeq",
+      "title": "Edited & annotated manuscripts",
+      "titleUr": "تحقیق، تخریج و ترجمہ",
+      "blurb": "Rare Ḥanafī treatises, translated and referenced with notes on their authors.",
+      "works": [
+        "al-ithaf-fazail-tawaf",
+        "bustan-bani-amir",
+        "bay-al-hayawan"
+      ]
+    },
+    {
+      "id": "charts",
+      "title": "Charts & pamphlets",
+      "titleUr": "نقشہ جات و معلوماتی پمفلٹس",
+      "blurb": "Single-sheet references for quick consultation.",
+      "works": [
+        "ihram-charts",
+        "roza-ka-naqsha",
+        "halloween",
+        "vegetarianism-infographic",
+        "talab-e-ilm-infographic"
+      ]
+    },
+    {
+      "id": "ilmi-mawad",
+      "title": "Study material",
+      "titleUr": "تخصص فی الفقہ کے طلباء کے لئے آسان علمی مواد",
+      "blurb": "Prepared for students of Takhaṣṣuṣ fil Fiqh — slides, summaries and notes.",
+      "works": [
+        "ilm-ul-meerath",
+        "asbab-e-saba",
+        "sai-ul-ifham",
+        "hujaj-e-fasida"
+      ]
+    },
+    {
+      "id": "apps",
+      "title": "Apps",
+      "titleUr": "ایپس",
+      "blurb": "Tools built to make a calculation or a lookup easier — free, and they run in a browser.",
+      "works": [
+        "zakat-calculator"
+      ]
+    },
+    {
+      "id": "posts",
+      "title": "Posts, Notes & Reflections",
+      "titleUr": "مضامین و خیالات",
+      "blurb": "Shorter pieces written as they come.",
+      "works": [
+        "seeking-knowledge",
+        "talab-e-ilm",
+        "bahs-o-takrar",
+        "zaban-ki-hifazat",
+        "technology-shapes-people",
+        "hunar-nahin-amanat",
+        "the-strong-and-the-trustworthy",
+        "qawi-aur-ameen",
+        "log-barabar-kyun-nahin",
+        "wisdom-behind-our-differences",
+        "books-that-arent-coming-back",
+        "kitabein-mashin-ki-khurak",
+        "alfaz-ka-intikhab"
+      ]
+    },
+    {
+      "id": "maqalat",
+      "title": "Articles & responses",
+      "titleUr": "مضامین و جوابات",
+      "blurb": "Shorter pieces and replies to contemporary objections.",
+      "works": [
+        "arafat-mazhar-jawabat",
+        "reservations-shariah-screening-stocks"
+      ]
+    }
+  ],
+  "rulings": [
+    "vegetarianism-and-veganism",
+    "vegetarianism-and-veganism-urdu",
+    "otherthan-falaq-nas-dam",
+    "zakat-tax-credit",
+    "commodity-exchange",
+    "wealth-abdul-rehman-ibn-auf",
+    "qata-taalluq",
+    "aik-hadees-ka-matlab",
+    "insurance-fidelity-liability-travel",
+    "insurance-fidelity-liability-travel-urdu"
+  ]
+}

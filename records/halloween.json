@@ -1,0 +1,28 @@
+{
+  "id": "halloween",
+  "title": "ھیلو وین کا تہوار اور مسلمان",
+  "language": "ur",
+  "kind": "معلوماتی پمفلٹ",
+  "description": "What Muslims should know about Halloween.",
+  "descriptionUr": "ہیلو وین کے تہوار کے بارے میں مسلمانوں کے لیے ضروری معلومات۔",
+  "tags": [
+    "عصری مسائل"
+  ],
+  "files": [
+    {
+      "label": "Part 1",
+      "url": "files/social-media-posts-and-pamphlets/halloween-part-1.jpg",
+      "preview": "files/social-media-posts-and-pamphlets/halloween-part-1-preview.jpg"
+    },
+    {
+      "label": "Part 2",
+      "url": "files/social-media-posts-and-pamphlets/halloween-part-2.jpg",
+      "preview": "files/social-media-posts-and-pamphlets/halloween-part-2-preview.jpg"
+    },
+    {
+      "label": "Part 3",
+      "url": "files/social-media-posts-and-pamphlets/halloween-part-3.jpg",
+      "preview": "files/social-media-posts-and-pamphlets/halloween-part-3-preview.jpg"
+    }
+  ]
+}

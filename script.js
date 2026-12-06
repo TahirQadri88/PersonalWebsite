@@ -380,10 +380,13 @@
      search never disagrees with what is on the page. */
   var searchIndex = {};
   var skeletonIndex = {};
-  site.allRecords().forEach(function (record) {
-    searchIndex[record.id] = site.searchText(record);
-    skeletonIndex[record.id] = site.skeleton(searchIndex[record.id]);
-  });
+  function indexRecords() {
+    site.allRecords().forEach(function (record) {
+      searchIndex[record.id] = site.searchText(record);
+      skeletonIndex[record.id] = site.skeleton(searchIndex[record.id]);
+    });
+  }
+  indexRecords();
 
   function searchAttr(id) {
     return (
@@ -750,16 +753,46 @@
         searchCount.textContent = '';
         return;
       }
+      /* Said, not swallowed: a search that cannot see inside the posts
+         looks exactly like one that looked and found nothing. */
+      var partial = site.searchIndexFailed()
+        ? ' (Searched titles and descriptions only: the full text of the posts did not load.)'
+        : '';
       if (works + rulings === 0) {
-        searchCount.textContent = 'Nothing matches “' + searchInput.value.trim() + '”. Try a shorter word.';
+        searchCount.textContent = 'Nothing matches “' + searchInput.value.trim() + '”. Try a shorter word.' + partial;
         return;
       }
       var parts = [];
       if (works) parts.push(works + (works === 1 ? ' work' : ' works'));
       if (rulings) parts.push(rulings + (rulings === 1 ? ' fatwa' : ' fatawa'));
       searchCount.textContent =
-        (approximate ? 'No exact match — closest: ' : '') + parts.join(' and ');
+        (approximate ? 'No exact match — closest: ' : '') + parts.join(' and ') + partial;
     });
+
+    /* The words of the posts are not in content.js: they come with the
+       first use of the box (site.loadSearchIndex). When they arrive every
+       row's data-search is written again with them in, and whatever is
+       already typed is searched again — so a word that is only in a
+       post's body finds it a moment after it is typed, and a search on a
+       title never waited for anything. */
+    var asked = false;
+    var wantWords = function () {
+      if (asked) return;
+      asked = true;
+      site.loadSearchIndex(function (ok) {
+        if (ok) {
+          indexRecords();
+          document.querySelectorAll('.work[data-id], .ruling[data-id]').forEach(function (row) {
+            var id = row.getAttribute('data-id');
+            row.setAttribute('data-search', searchIndex[id] || '');
+            row.setAttribute('data-skeleton', skeletonIndex[id] || '');
+          });
+        }
+        if (searchInput.value.trim()) searchInput.dispatchEvent(new Event('input'));
+      });
+    };
+    searchInput.addEventListener('focus', wantWords);
+    searchInput.addEventListener('input', wantWords);
   }
 
   /* ---- One work open at a time ---- */

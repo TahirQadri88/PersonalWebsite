@@ -1184,13 +1184,17 @@
   }
 
   /* Everything a search should look inside. */
-  function searchText(record) {
-    /* A post's own words, or whatever text layer a work's or fatwa's PDF
-       carries — generated at publish time, in searchIndex, keyed by id,
-       because neither lives in the record itself: a post's prose is in
-       its own HTML file, and a PDF's is inside the PDF. Empty for a
-       scanned PDF with no text layer — there was nothing to extract. */
-    var indexed = content.searchIndex && content.searchIndex[record.id];
+  function searchText(record, index) {
+    /* A post's own words — generated at publish time, keyed by id, because
+       they do not live in the record itself: a post's prose is in its own
+       HTML file. They are in search-index.js, which is not loaded until
+       somebody searches (see loadSearchIndex), so until it arrives this is
+       the record's own fields alone, and a search on a title still works.
+       `index` is for the editor, which holds the words itself; the
+       content.searchIndex fallback is for a content.js from before the
+       split, so an old file still searches. */
+    var words = index || window.siteSearchIndex || content.searchIndex;
+    var indexed = words && words[record.id];
     return fold(
       [
         /* The id is a roman transliteration of the title — saa-ki-tahqeeq,
@@ -1877,6 +1881,50 @@
     };
   }
 
+  /* ---- The words of the posts, fetched when somebody searches --------
+
+     They used to be the last two thirds of content.js, so every page in
+     the library — a booklet's, the author's — downloaded the full text of
+     every post to show a title. They are search-index.js now, beside
+     content.js, and a page asks for them the first time its search box is
+     used.
+
+     A <script>, not a fetch: a fetch of a local file is refused when the
+     site is opened from the file system, and a script is not. Found
+     beside whichever content.js this page loaded, so a page one folder
+     down asks for ../search-index.js without being told.
+
+     `done(ok)` is called once, when the words are here or are not coming.
+     Until then a search still works on everything else a record says. */
+  var searchWords = { state: window.siteSearchIndex ? 'loaded' : 'idle', waiting: [] };
+
+  function loadSearchIndex(done) {
+    if (searchWords.state === 'loaded' || searchWords.state === 'failed') {
+      if (done) done(searchWords.state === 'loaded');
+      return;
+    }
+    if (done) searchWords.waiting.push(done);
+    if (searchWords.state === 'loading') return;
+    var from = document.querySelector('script[src$="content.js"]');
+    var src = from ? from.getAttribute('src').replace(/content\.js$/, 'search-index.js') : 'search-index.js';
+    var tag = document.createElement('script');
+    var finish = function (ok) {
+      searchWords.state = ok ? 'loaded' : 'failed';
+      var waiting = searchWords.waiting;
+      searchWords.waiting = [];
+      waiting.forEach(function (fn) { fn(ok); });
+    };
+    tag.onload = function () { finish(!!window.siteSearchIndex); };
+    tag.onerror = function () { finish(false); };
+    searchWords.state = 'loading';
+    tag.src = src;
+    document.body.appendChild(tag);
+  }
+
+  function searchIndexFailed() {
+    return searchWords.state === 'failed';
+  }
+
   /* ---- A search box on a page that is not the homepage --------------
 
      The fatāwā page got one because more fatāwā are coming: "six on a
@@ -2077,6 +2125,8 @@
     skeleton: skeleton,
     highlightText: highlightText,
     searchText: searchText,
+    loadSearchIndex: loadSearchIndex,
+    searchIndexFailed: searchIndexFailed,
     shareCaption: shareCaption,
     shareRecord: shareRecord,
     pageTools: pageTools

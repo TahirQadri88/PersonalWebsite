@@ -4867,13 +4867,17 @@
        the two cannot end up saying different things about one ruling.
        That has happened on this site before, with a kind and its English
        rendering each keeping their own copy of a default. */
+    /* The words of the posts as this editor holds them, not as the page
+       loaded them: content.js no longer carries them, and an edit made
+       here must reach this page's search in the same publish. */
+    var postWords = buildSearchIndex();
     var cards = rulings.map(function (ruling) {
       /* The same two indexes the homepage builds for its own search —
          the words of the entry, and their consonant skeletons for a
          reader who spells a transliteration differently. Written into
          the file so the filter has something to read without fetching
          anything, and so a crawler sees the words too. */
-      var words = site.searchText(ruling);
+      var words = site.searchText(ruling, postWords);
       return [
         /* `data-id` for the same reason the homepage's own `.ruling`
            carries one: it is how the filter hands a matched card back to
@@ -7142,31 +7146,28 @@
 
   /* ---- Writing the files ---- */
 
+  /* content.js is generated now, from records/ — see buildRecordFiles.
+     The header says so first, because the one thing a person opening it
+     must not do is edit it: the next publish writes it again from the
+     records, and anything typed here by hand is gone. */
   var HEADER = [
     '/* ============================================================',
-    '   THIS IS THE ONLY FILE YOU NEED TO EDIT TO ADD OR CHANGE WORKS.',
-    '   See README.md for a walkthrough, or open admin.html to edit it',
-    '   through a form instead of by hand.',
+    '   GENERATED FILE — DO NOT EDIT BY HAND.',
     '',
-    '   A work looks like this:',
+    '   Every work, post, fatwa and app is its own file in records/,',
+    '   named by its id: records/<id>.json. The order of the library,',
+    '   its categories, and the site\'s own words (header, hero, the',
+    '   author\'s introduction, contact, footer) are records/_library.json.',
+    '   This file is built from those by the editor (admin.html), so',
+    '   every page can read the whole library with one <script> tag.',
     '',
-    '   {',
-    '     id: "unique-english-slug",        // required, becomes work.html?work=unique-english-slug',
-    '     title: "عنوان",                    // required',
-    '     language: "ur",                   // "ur" = Nastaleeq, "ar" = Naskh, "en" = English',
-    '     kind: "رسالہ",                     // small label: رسالہ / چارٹ / پریزینٹیشن / ترجمہ و تخریج / مضمون / فتویٰ',
-    '     description: "One or two lines.",  // optional, English',
-    '     descriptionUr: "وہی بات اردو میں۔", // optional; on an Urdu work it',
-    '                                        // is shown first, English under it',
-    '     tags: ["حج و عمرہ"],               // optional, also searchable',
-    '     files: [                           // optional; leave out entirely if nothing is uploaded yet',
-    '       { label: "Urdu PDF", url: "files/my-file.pdf" },',
-    '       { label: "English PDF", url: "https://drive.google.com/..." }',
-    '     ]',
-    '   }',
+    '   To change something: use admin.html, or edit the record\'s json',
+    '   and run   node tools/build-pages.mjs --from-records',
+    '   which rebuilds this file and every page from records/.',
+    '   tools/check.mjs fails if this file and records/ disagree.',
     '',
-    '   A work with no `files` shows as "Not published yet" instead of a',
-    '   download button. That is normal and safe — add the files later.',
+    '   The full text of the posts, for search, is in search-index.js,',
+    '   loaded only when somebody searches.',
     '   ============================================================ */',
     ''
   ].join('\n');
@@ -7247,49 +7248,122 @@
     );
   }
 
+  /* A value as the writer keeps it: undefined keys dropped, booleans and
+     numbers as they are, everything else a string — exactly what
+     writeValue writes, so a record's json and its entry in content.js
+     cannot disagree about a field's type. */
+  function plainValue(value) {
+    if (Array.isArray(value)) return value.map(plainValue);
+    if (value && typeof value === 'object') {
+      var out = {};
+      Object.keys(value).forEach(function (key) {
+        if (value[key] !== undefined) out[key] = plainValue(value[key]);
+      });
+      return out;
+    }
+    if (typeof value === 'boolean' || typeof value === 'number') return value;
+    return String(value);
+  }
+
+  /* The whole of what a publish keeps of a record, in the order it is
+     written. Every field a record can hold has to be listed here or a
+     publish quietly drops it. It is the one list: writeRecord formats it
+     into content.js, and records/<id>.json is this object as JSON — so
+     the two files cannot carry different fields, and the json's key order
+     is stable from one publish to the next. */
+  function recordFields(record) {
+    var out = { id: String(record.id), title: String(record.title), language: String(record.language) };
+    if (record.subtitle) out.subtitle = String(record.subtitle);
+    if (record.subtitleUr) out.subtitleUr = String(record.subtitleUr);
+    if (record.kind) out.kind = String(record.kind);
+    if (record.date) out.date = String(record.date);
+    if (record.updated) out.updated = String(record.updated);
+    if (record.description) out.description = String(record.description);
+    if (record.descriptionUr) out.descriptionUr = String(record.descriptionUr);
+    /* Several paragraphs, so an array — the shape `about.bio.prose`
+       already uses. Read through `paragraphList`, so a hand-written
+       string is serialised back as the one-element array it means — the
+       file repairs its own shape on the next publish rather than being
+       refused for it. */
+    if (paragraphList(record.background).length) out.background = paragraphList(record.background);
+    if (paragraphList(record.backgroundUr).length) out.backgroundUr = paragraphList(record.backgroundUr);
+    if (record.tags && record.tags.length) out.tags = record.tags.map(String);
+    if (record.page) out.page = String(record.page);
+    /* Beside `page`, because it names another record's page. This one was
+       written straight into content.js first and the next regeneration
+       threw it away, which is exactly the failure this list makes
+       possible. */
+    if (record.alsoIn) out.alsoIn = String(record.alsoIn);
+    /* Beside alsoIn because it is the other field naming another record.
+       Left out of this list, a seeAlso written by hand survives exactly
+       until the next regeneration. */
+    if (record.seeAlso) out.seeAlso = String(record.seeAlso);
+    if (record.app) out.app = plainValue(record.app);
+    if (record.files && record.files.length) {
+      out.files = record.files.map(function (file) {
+        var f = { label: String(file.label || 'Open'), url: String(file.url) };
+        if (file.preview) f.preview = String(file.preview);
+        return f;
+      });
+    }
+    return out;
+  }
+
   function writeRecord(record, indent) {
     var pad = ' '.repeat(indent);
-    var lines = [pad + 'id: ' + str(record.id), pad + 'title: ' + str(record.title), pad + 'language: ' + str(record.language)];
-    if (record.subtitle) lines.push(pad + 'subtitle: ' + str(record.subtitle));
-    if (record.subtitleUr) lines.push(pad + 'subtitleUr: ' + str(record.subtitleUr));
-    if (record.kind) lines.push(pad + 'kind: ' + str(record.kind));
-    if (record.date) lines.push(pad + 'date: ' + str(record.date));
-    if (record.updated) lines.push(pad + 'updated: ' + str(record.updated));
-    if (record.description) lines.push(pad + 'description: ' + str(record.description));
-    if (record.descriptionUr) lines.push(pad + 'descriptionUr: ' + str(record.descriptionUr));
-    /* Several paragraphs, so an array — the shape `about.bio.prose`
-       already uses. Listed here like everything else: this list is the
-       whole of what a publish keeps, and a field left out of it survives
-       exactly until the next regeneration. Read through `paragraphList`,
-       so a hand-written string is serialised back as the one-element
-       array it means — the file repairs its own shape on the next
-       publish rather than being refused for it. */
-    if (paragraphList(record.background).length) {
-      lines.push(pad + 'background: ' + writeValue(paragraphList(record.background), indent));
-    }
-    if (paragraphList(record.backgroundUr).length) {
-      lines.push(pad + 'backgroundUr: ' + writeValue(paragraphList(record.backgroundUr), indent));
-    }
-    if (record.tags && record.tags.length) {
-      lines.push(pad + 'tags: [' + record.tags.map(str).join(', ') + ']');
-    }
-    if (record.page) lines.push(pad + 'page: ' + str(record.page));
-    /* Beside `page`, because it names another record's page. Every field a
-       record can hold has to be listed here or a publish quietly drops
-       it — this one was written straight into content.js first and the
-       next regeneration threw it away, which is exactly the failure this
-       list makes possible. */
-    if (record.alsoIn) lines.push(pad + 'alsoIn: ' + str(record.alsoIn));
-    /* Beside alsoIn because it is the other field naming another record,
-       and in this list at all because the list is the whole of what a
-       publish keeps. Left out, a seeAlso written into content.js by hand
-       survives exactly until the next regeneration. */
-    if (record.seeAlso) lines.push(pad + 'seeAlso: ' + str(record.seeAlso));
-    if (record.app) lines.push(pad + 'app: ' + writeValue(record.app, indent));
-    if (record.files && record.files.length) {
-      lines.push(pad + writeFiles(record.files, indent));
-    }
+    var fields = recordFields(record);
+    var lines = Object.keys(fields).map(function (key) {
+      var value = fields[key];
+      if (key === 'files') return pad + writeFiles(value, indent);
+      if (key === 'tags') return pad + 'tags: [' + value.map(str).join(', ') + ']';
+      if (key === 'background' || key === 'backgroundUr' || key === 'app') {
+        return pad + key + ': ' + writeValue(value, indent);
+      }
+      return pad + key + ': ' + str(value);
+    });
     return ' '.repeat(indent - 2) + '{\n' + lines.join(',\n') + '\n' + ' '.repeat(indent - 2) + '}';
+  }
+
+  /* ---- records/ -------------------------------------------------------
+
+     One file per record, so a change to one fatwa is a change to one
+     file in the repository's history, and everything that is not a
+     record — the order of the library, its categories, the site's own
+     words — in one small file beside them. content.js is built from the
+     same model in the same publish, so all three always agree, and
+     tools/check.mjs fails if they ever do not. */
+  function jsonText(value) {
+    return JSON.stringify(value, null, 2) + '\n';
+  }
+
+  function buildRecordFile(record) {
+    return jsonText(recordFields(record));
+  }
+
+  function buildLibrary() {
+    var site_ = model.site || {};
+    return jsonText({
+      site: { name: String(site_.name || ''), nameUr: String(site_.nameUr || ''),
+              email: String(site_.email || ''), baseUrl: String(site_.baseUrl || '') },
+      nav: plainValue(model.nav || []),
+      hero: plainValue(model.hero || {}),
+      about: plainValue(model.about || {}),
+      contact: plainValue(model.contact || {}),
+      footer: plainValue(model.footer || {}),
+      categories: (model.categories || []).map(function (category) {
+        var c = { id: String(category.id), title: String(category.title) };
+        if (category.titleUr) c.titleUr = String(category.titleUr);
+        if (category.icon) c.icon = String(category.icon);
+        if (category.blurb) c.blurb = String(category.blurb);
+        c.works = (category.works || []).map(function (work) { return String(work.id); });
+        return c;
+      }),
+      rulings: (model.rulings || []).map(function (ruling) { return String(ruling.id); })
+    });
+  }
+
+  function recordPath(record) {
+    return 'records/' + record.id + '.json';
   }
 
   function buildContent() {
@@ -7332,13 +7406,7 @@
     out += '  /* Fatāwā. Same fields as a work — id, title, language, description, files. */\n';
     out += '  rulings: [\n';
     out += (model.rulings || []).map(function (ruling) { return writeRecord(ruling, 6); }).join(',\n');
-    out += '\n  ]\n};\n\n';
-    out += '/* A search index, generated at publish time from a post\'s own words —\n' +
-      '   not meant to be hand-edited, and not part of the record above because\n' +
-      '   the words themselves live in the post\'s own HTML file, not here. Only\n' +
-      '   posts get an entry: a work or a fatwa\'s content is inside a PDF, which\n' +
-      '   this cannot read into. */\n';
-    out += 'window.siteContent.searchIndex = ' + JSON.stringify(buildSearchIndex(), null, 2) + ';\n';
+    out += '\n  ]\n};\n';
     return out;
   }
 
@@ -7354,6 +7422,21 @@
       if (text) index[entry.record.id] = { text: text };
     });
     return index;
+  }
+
+  /* The index as a file of its own. It was the last part of content.js,
+     and two thirds of its bytes: every page in the library loaded the
+     full text of every post to show a title. Now it is fetched only by a
+     page that searches, the first time somebody does — see
+     site.loadSearchIndex. A <script>, not JSON, so it loads from the file
+     system too, where a fetch is refused. */
+  function buildSearchIndexFile() {
+    return '/* GENERATED by the editor (admin.html) from the posts\' own pages — do\n' +
+      '   not edit by hand. The full words of every post, keyed by id, for the\n' +
+      '   search box: loaded only when somebody searches, so a reader who does\n' +
+      '   not search never downloads it. Only posts get an entry: a work or a\n' +
+      '   fatwa\'s content is inside a PDF, which this cannot read into. */\n' +
+      'window.siteSearchIndex = ' + JSON.stringify(buildSearchIndex(), null, 2) + ';\n';
   }
 
   function buildSitemap() {
@@ -7528,6 +7611,18 @@
       }
     });
 
+    /* The library's own files: its order and the site's words, the
+       search text, and one json per record — every record, always, the
+       same as a publish with no baseline sends. Same list as
+       filesToCommit, for the same reason as the landing pages above.
+       After the pages, so a record's page is still the first section
+       that names its id. */
+    offerFile('records/_library.json', buildLibrary());
+    offerFile('search-index.js', buildSearchIndexFile());
+    allRecords().forEach(function (entry) {
+      offerFile(recordPath(entry.record), buildRecordFile(entry.record));
+    });
+
     var works = 0;
     var rulings = (model.rulings || []).length;
     (model.categories || []).forEach(function (c) { works += (c.works || []).length; });
@@ -7655,7 +7750,7 @@
      The paths catch one they changed and did not: whatever the version
      claims, a Worker that will not take a work page cannot publish this
      library, and it is better to hear that on load. */
-  var WORKER_EXPECTS = '2026-12-04.1';
+  var WORKER_EXPECTS = '2026-12-06.1';
 
   /* This editor's own version, bumped whenever admin.js changes in a way
      a publish depends on. It exists because a tab left open goes on
@@ -7665,7 +7760,7 @@
      differing, and the publish reports success while the edit sits in a
      browser nobody reloads. That is not a hypothetical: an update to a
      post was lost to it. */
-  var EDITOR_VERSION = '2026-11-18.1';
+  var EDITOR_VERSION = '2026-12-06.1';
 
   /* The policy every generated page carries, as one string rather than
      four copies of it. Four builders each keep their own <head>, which is
@@ -7684,7 +7779,8 @@
   /* One of each kind of file a publish sends, as a specimen to test the
      Worker's own list against — not real names, just shapes. */
   var WRITES = ['content.js', 'sitemap.xml', 'index.html', 'posts/a.html', 'works/a.html',
-                'apps/a.html', 'files/cards/a.jpg', 'files/media/a/a.jpg'];
+                'apps/a.html', 'files/cards/a.jpg', 'files/media/a/a.jpg',
+                'records/a.json', 'records/_library.json', 'search-index.js'];
 
   function workerTrouble(report) {
     var patterns = [];
@@ -8098,13 +8194,20 @@
        conditional on anything. */
     out.push({ path: 'fatawa/index.html', text: buildFatawa() });
     out.push({ path: 'author/index.html', text: buildAuthor() });
+    /* Small and built from the whole library, so they always go: the
+       order and the site's words, and the search text of every post. */
+    out.push({ path: 'records/_library.json', text: buildLibrary() });
+    out.push({ path: 'search-index.js', text: buildSearchIndexFile() });
     var sending = {};
     allRecords().forEach(function (entry) {
       /* The one line this whole change turns on. Everything above is built
-         from the whole library and always goes; a record's own page and
-         card are its author's words and go only when those have moved. */
+         from the whole library and always goes; a record's own page, card
+         and json are its author's words and go only when those have moved. */
       if (onlyChanged && !recordChanged(entry)) return;
       sending[entry.record.id] = true;
+      /* Before anything below can return: a post whose page is not in
+         hand still has a record, and the record is what this file is. */
+      out.push({ path: recordPath(entry.record), text: buildRecordFile(entry.record) });
       if (isApp(entry)) {
         /* Regenerated in full every publish, like a work's own page:
            nothing about an app lives anywhere but content.js, so there is

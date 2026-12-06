@@ -25,7 +25,7 @@ The split was mechanical: the original ran in topic order, so it was cut at
 the 25 places the topic changed, keeping every follow-up lesson beside the
 one it continues, and the pieces reassemble the original byte for byte.
 
-## [Content, records and pages](lessons/content-and-pages.md) — 17 lessons
+## [Content, records and pages](lessons/content-and-pages.md) — 18 lessons
 
 Holds content.js and the records in it, ids, the generated pages for works, posts and apps, translation pairs (alsoIn) and seeAlso, and documents that carry their own design.
 
@@ -46,6 +46,7 @@ Holds content.js and the records in it, ids, the generated pages for works, post
 - A title quoted as a reference keeps the serif, and .text-link takes it away
 - A document with its own design is framed, not given the header
 - A PDF's weight was its fonts, and the fonts can be cut without touching a word
+- One file per record: records/ is the source, content.js is built from it
 
 ## [Typography and fonts](lessons/typography.md) — 95 lessons
 

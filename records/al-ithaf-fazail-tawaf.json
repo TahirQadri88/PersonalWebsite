@@ -1,0 +1,19 @@
+{
+  "id": "al-ithaf-fazail-tawaf",
+  "title": "الإتحاف في الأحاديث الواردة في فضائل الطواف",
+  "language": "ar",
+  "kind": "ترجمہ و تخریج",
+  "description": "Translation, takhrīj and notes on the treatise of the Muftī of Makka, Shaykh al-Islām Burhān al-Dīn Ibrāhīm b. Ḥusayn, known as Bīrī Zāda.",
+  "descriptionUr": "مفتیِ مکہ شیخ الاسلام برہان الدین ابراہیم بن حسین المعروف بہ بیری زادہ کے رسالے کا ترجمہ، تخریج اور حواشی۔",
+  "tags": [
+    "حج و عمرہ",
+    "طواف",
+    "بیری زادہ"
+  ],
+  "files": [
+    {
+      "label": "Urdu PDF",
+      "url": "files/researched-upon-booklets/al-ithaf-fazail-tawaf.pdf"
+    }
+  ]
+}

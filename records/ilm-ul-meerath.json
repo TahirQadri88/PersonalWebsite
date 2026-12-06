@@ -1,0 +1,22 @@
+{
+  "id": "ilm-ul-meerath",
+  "title": "علم المیراث — تدریسی پریزینٹیشن سلائڈز",
+  "language": "ur",
+  "kind": "رسالہ و پریزینٹیشن",
+  "description": "A short modern treatment of the law of inheritance, with the accompanying teaching slides.",
+  "descriptionUr": "علمِ میراث پر ایک مختصر جدید تحریر، ہمراہ تدریسی پریزینٹیشن سلائڈز۔",
+  "tags": [
+    "میراث",
+    "تدریس"
+  ],
+  "files": [
+    {
+      "label": "Slides — colour print",
+      "url": "files/presentations/ilm-ul-meerath-slides-colour.pdf"
+    },
+    {
+      "label": "Slides — printable",
+      "url": "files/presentations/ilm-ul-meerath-slides-printable.pdf"
+    }
+  ]
+}
