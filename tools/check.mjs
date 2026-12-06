@@ -89,6 +89,104 @@ console.log('content.js: ' + content.categories.length + ' categories, ' + recor
   check('every seeAlso and alsoIn names a record that exists', links.length, lp);
 }
 
+/* ---- records/, content.js and search-index.js agree -----------------
+
+   Every record is its own file, records/<id>.json, and the library's
+   order and the site's own words are records/_library.json. content.js
+   is generated from them — by the editor, in the same publish — so the
+   two can only part by a hand edit of one side without rebuilding the
+   other (node tools/build-pages.mjs --from-records). This is what makes
+   that unmergeable rather than merely unwise. */
+
+const fieldDiff = (a, b, at = '') => {
+  if (JSON.stringify(a) === JSON.stringify(b)) return null;
+  if (a && b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)) {
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const d = fieldDiff(a[k], b[k], at ? at + '.' + k : k);
+      if (d) return d;
+    }
+    return (at || 'the order of its fields') + ' is in a different order';
+  }
+  return (at || 'the value') + ': records/ has ' + JSON.stringify(b === undefined ? null : b).slice(0, 80) +
+    ', content.js has ' + JSON.stringify(a === undefined ? null : a).slice(0, 80);
+};
+const readJson = (p) => { try { return JSON.parse(read(p)); } catch (e) { return { __error: e.message }; } };
+{
+  const problems = [];
+  records.forEach(({ r }) => {
+    const path = 'records/' + r.id + '.json';
+    if (!exists(path)) { problems.push(path + ' does not exist — run node tools/build-pages.mjs --content'); return; }
+    const json = readJson(path);
+    if (json.__error) { problems.push(path + ' is not JSON: ' + json.__error); return; }
+    const d = fieldDiff(r, json);
+    if (d) problems.push(path + ' differs from content.js — ' + d +
+      '. Edited the json? node tools/build-pages.mjs --from-records. Edited content.js? It is generated: edit records/ instead.');
+  });
+  check('every record has its own records/<id>.json, equal to content.js field for field', records.length, problems);
+}
+{
+  const problems = [];
+  let looked = 0;
+  if (!exists('records/_library.json')) problems.push('records/_library.json does not exist');
+  else {
+    const lib = readJson('records/_library.json');
+    if (lib.__error) problems.push('records/_library.json is not JSON: ' + lib.__error);
+    else {
+      const want = {};
+      ['site', 'nav', 'hero', 'about', 'contact', 'footer'].forEach((k) => { want[k] = content[k]; });
+      want.categories = content.categories.map((c) => ({ ...c, works: (c.works || []).map((w) => w.id) }));
+      want.rulings = (content.rulings || []).map((r) => r.id);
+      Object.keys(want).forEach((k) => {
+        looked++;
+        const d = fieldDiff(want[k], lib[k], k);
+        if (d) problems.push('records/_library.json ' + d);
+      });
+      Object.keys(lib).forEach((k) => { if (!(k in want)) problems.push('records/_library.json has "' + k + '", which content.js does not'); });
+    }
+  }
+  check('records/_library.json has the order, the categories and the site\'s words content.js has', looked, problems);
+}
+{
+  /* A WARNING, not a failure. Membership is records/_library.json, so a
+     json no record owns cannot come back into the library — and a publish
+     from the editor cannot delete a file, so failing here would stop the
+     site going live after every deletion made from a phone. It is said,
+     on the run and the commit, until somebody runs git rm. */
+  const owned = new Set(records.map(({ r }) => r.id + '.json').concat('_library.json'));
+  const all = existsSync(join(ROOT, 'records')) ? readdirSync(join(ROOT, 'records')) : [];
+  const orphans = all.filter((n) => !owned.has(n));
+  console.log('  ' + (orphans.length ? '!' : '✓') + ' no file in records/ that no record owns (' + all.length + ' looked at)' +
+    (orphans.length ? ' — a warning, never a failure' : ''));
+  orphans.forEach((n) => {
+    const msg = 'records/' + n + ' belongs to no record in records/_library.json — left by a deletion? git rm it';
+    console.log('      ' + msg);
+    if (process.env.GITHUB_ACTIONS) console.log('::warning file=records/' + n + '::' + msg);
+  });
+}
+{
+  const problems = [];
+  const posts = records.filter(({ r }) => r.page && !r.app);
+  let index = null;
+  if (!exists('search-index.js')) problems.push('search-index.js does not exist — node tools/build-pages.mjs writes it');
+  else {
+    try {
+      const box = { window: {} };
+      vm.createContext(box);
+      vm.runInContext(read('search-index.js'), box, { filename: 'search-index.js' });
+      index = box.window.siteSearchIndex;
+      if (!index || typeof index !== 'object') problems.push('search-index.js does not set window.siteSearchIndex');
+    } catch (e) { problems.push('search-index.js does not run: ' + e.message); }
+  }
+  if (index) {
+    posts.forEach(({ r }) => {
+      if (!index[r.id] || !String(index[r.id].text || '').trim()) problems.push(r.id + ' has no words in search-index.js');
+    });
+    Object.keys(index).forEach((id) => { if (!posts.some(({ r }) => r.id === id)) problems.push('search-index.js has words for "' + id + '", which is not a post'); });
+  }
+  if (content.searchIndex) problems.push('content.js still carries searchIndex — the words belong in search-index.js only');
+  check('search-index.js runs and holds the words of every post', posts.length, problems);
+}
+
 /* ---- files and pages ----------------------------------------------- */
 
 {
