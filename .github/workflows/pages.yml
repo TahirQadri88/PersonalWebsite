@@ -56,15 +56,18 @@ jobs:
           # it taken out. Licence NOTICE files under files/fonts/ stay: a
           # font travels with its licence.
           git archive HEAD | tar -x -C _site
-          rm -rf _site/.github _site/docs _site/test _site/tools _site/worker \
+          # records/ is the library's source, one json per record; the
+          # pages read content.js, which is generated from it, so the
+          # source is not served.
+          rm -rf _site/.github _site/docs _site/test _site/tools _site/worker _site/records \
                  _site/CLAUDE.md _site/README.md _site/.gitignore
           echo "Served: $(find _site -type f | wc -l) files, $(du -sh _site | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
           # Fail rather than publish a copy missing what the site needs,
           # or still carrying what it must not.
-          for need in index.html content.js common.js script.js styles.css admin.html CNAME sitemap.xml robots.txt 404.html; do
+          for need in index.html content.js search-index.js common.js script.js styles.css admin.html CNAME sitemap.xml robots.txt 404.html; do
             [ -f "_site/$need" ] || { echo "::error::$need is missing from the copy"; exit 1; }
           done
-          for gone in CLAUDE.md README.md docs test tools worker .git .github; do
+          for gone in CLAUDE.md README.md docs test tools worker records .git .github; do
             [ ! -e "_site/$gone" ] || { echo "::error::$gone should not be served"; exit 1; }
           done
 

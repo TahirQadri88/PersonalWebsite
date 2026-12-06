@@ -1,5 +1,13 @@
 /* Rebuild every generated page the way a publish from admin.html would.
-   Run with:  node tools/build-pages.mjs  [--cards] [--content]
+   Run with:  node tools/build-pages.mjs  [--cards] [--content] [--from-records]
+
+   --from-records   after a HAND edit of records/<id>.json or
+                    records/_library.json: the library is read from
+                    records/ instead of content.js, handed to the editor
+                    as its content.js, and everything is written from it —
+                    content.js, records/, search-index.js and the pages.
+                    Still one writer: Node only assembles the object, the
+                    editor's own code writes every file.
 
    The pages under works/, posts/ and apps/, the homepage and the two
    landing pages are written by admin.js, in the browser, at publish time.
@@ -16,10 +24,16 @@
                files/media/<id>/<name>.(jpg|png|webp) — the pictures a
                --docx import placed in a post. Offered only while they
                are new, so always written.
-   Reports:    a content.js that differs from the one the editor writes.
-               It is rewritten only with --content: the editor's writer
-               keeps only the fields it knows (writeRecord in admin.js),
-               so a field added by hand would be dropped without a word.
+               search-index.js — the posts' words, built from their pages.
+   Reports:    a content.js, records/<id>.json or records/_library.json
+               that differs from the one the editor writes. Each is
+               rewritten only with --content or --from-records (a new one
+               is always written): the editor's writer keeps only the
+               fields it knows (recordFields in admin.js), so a field
+               added by hand would be dropped without a word.
+               A records/*.json no record owns — left by a deletion,
+               since a publish cannot delete a file — is named, never
+               removed.
    Leaves:     sitemap.xml — the editor stamps today's date on every line.
                tools/check.mjs is what says whether it is complete.
 
@@ -32,7 +46,7 @@
    before the page loads — never a real token. */
 
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, extname, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,8 +55,10 @@ import { createRequire } from 'node:module';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 4333);
 const ALL_CARDS = process.argv.includes('--cards');
-/* An import edits a record, so content.js is rewritten with it. */
-const CONTENT = process.argv.includes('--content') || process.argv.includes('--docx');
+const FROM_RECORDS = process.argv.includes('--from-records');
+/* An import edits a record, so content.js is rewritten with it; and the
+   point of --from-records is to rewrite it from records/. */
+const CONTENT = process.argv.includes('--content') || process.argv.includes('--docx') || FROM_RECORDS;
 /* --docx <id>=<file.docx>   import a Word file into that record's writing
                              before the pages are built — the same button
                              the editor has, pressed for you.
@@ -74,10 +90,43 @@ const adminSource = await readFile(join(ROOT, 'admin.js'), 'utf8');
 const admin = adminSource.replace(/var BACKEND = [^;]+;/, "var BACKEND = '/publish';");
 if (admin === adminSource) { console.error('admin.js has changed shape: no BACKEND line to stand in for'); process.exit(1); }
 
+/* The library as records/ holds it, assembled into the object content.js
+   sets — membership and order from _library.json, each record's fields
+   from its own file. Nothing is formatted here: the editor reads this
+   and writes every file itself. */
+async function libraryFromRecords() {
+  const library = JSON.parse(await readFile(join(ROOT, 'records', '_library.json'), 'utf8'));
+  const record = async (id) => {
+    if (!/^[a-z0-9-]+$/.test(id)) throw new Error('records/_library.json names an id that is not one: ' + JSON.stringify(id));
+    const file = join(ROOT, 'records', id + '.json');
+    if (!existsSync(file)) throw new Error('records/_library.json names ' + id + ', and records/' + id + '.json does not exist');
+    return JSON.parse(await readFile(file, 'utf8'));
+  };
+  const content = { site: library.site, nav: library.nav, hero: library.hero, about: library.about,
+    contact: library.contact, footer: library.footer, categories: [], rulings: [] };
+  for (const c of library.categories) {
+    const { works, ...own } = c;
+    content.categories.push({ ...own, works: await Promise.all(works.map(record)) });
+  }
+  content.rulings = await Promise.all(library.rulings.map(record));
+  return content;
+}
+let servedContent = null;
+if (FROM_RECORDS) {
+  try {
+    servedContent = '/* assembled from records/ by tools/build-pages.mjs --from-records */\n' +
+      'window.siteContent = ' + JSON.stringify(await libraryFromRecords(), null, 2) + ';\n';
+  } catch (error) {
+    console.error('could not read the library from records/: ' + error.message);
+    process.exit(1);
+  }
+}
+
 const server = createServer(async (req, res) => {
   const path = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html';
   if (path.includes('..')) { res.writeHead(400).end(); return; }
   if (path === 'admin.js') { res.writeHead(200, { 'content-type': MIME['.js'] }); res.end(admin); return; }
+  if (path === 'content.js' && servedContent) { res.writeHead(200, { 'content-type': MIME['.js'] }); res.end(servedContent); return; }
   const file = join(ROOT, path);
   if (!existsSync(file)) { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
@@ -157,13 +206,29 @@ try {
     written.push(path + (before ? '' : '  (new)'));
   };
 
+  /* The library's own files. Its sources — a record's json, the order —
+     are treated as content.js is: a new one is written, a changed one only
+     when asked, since the writer keeps only the fields it knows. */
+  const sourcesDiffer = [];
   for (const [path, text] of out.pages) {
-    if (!/^(index\.html|fatawa\/index\.html|author\/index\.html|(works|posts|apps)\/[^/]+\.html)$/.test(path)) {
+    if (/^records\/([a-z0-9-]+|_library)\.json$/.test(path)) {
+      const file = join(ROOT, path);
+      if (CONTENT || !existsSync(file)) await put(path, text);
+      else if ((await readFile(file, 'utf8')) !== text) sourcesDiffer.push(path);
+      else same.push(path);
+      continue;
+    }
+    if (!/^(index\.html|search-index\.js|fatawa\/index\.html|author\/index\.html|(works|posts|apps)\/[^/]+\.html)$/.test(path)) {
       console.log('  skipped an unexpected path: ' + path);
       continue;
     }
     await put(path, text);
   }
+  const offeredRecords = new Set(out.pages.map(([path]) => path).filter((path) => path.startsWith('records/')));
+  const orphans = existsSync(join(ROOT, 'records'))
+    ? (await readdir(join(ROOT, 'records'))).filter((name) => name.endsWith('.json'))
+        .map((name) => 'records/' + name).filter((path) => !offeredRecords.has(path))
+    : [];
   let cardsKept = 0;
   for (const [path, b64] of out.cards) {
     if (/^files\/media\/[a-z0-9-]+\/[a-z0-9-]+\.(jpg|png|webp)$/.test(path)) {
@@ -189,6 +254,13 @@ try {
   console.log('\n' + same.length + ' unchanged, ' + out.pages.length + ' pages and ' + out.cards.length +
     ' cards offered, ' + cardsKept + ' existing cards kept' + (ALL_CARDS ? '' : ' (--cards to redraw them)'));
   console.log(contentNote);
+  if (sourcesDiffer.length) {
+    console.log('records/ DIFFERS from what the editor writes — review with --content (or, after a hand edit of records/, --from-records) and git diff:\n  ' +
+      sourcesDiffer.join('\n  '));
+  }
+  if (orphans.length) {
+    console.log('no record owns these any more — delete them with git rm if the record was meant to go:\n  ' + orphans.join('\n  '));
+  }
 } finally {
   await browser.close();
   server.close();
