@@ -1,0 +1,20 @@
+{
+  "id": "commodity-exchange",
+  "title": "Commodity exchange",
+  "language": "en",
+  "description": "A ruling on futures and forward transactions in commodities — in commodities trading and on the exchanges.",
+  "descriptionUr": "اجناس کے فیوچرز اور فارورڈ سودوں کے حکم پر فتویٰ — اجناس کی تجارت میں اور کموڈیٹی ایکسچینج پر۔",
+  "tags": [
+    "بیوع"
+  ],
+  "files": [
+    {
+      "label": "Urdu PDF",
+      "url": "files/my-fatawa/commodity-exchange-urdu.pdf"
+    },
+    {
+      "label": "English PDF",
+      "url": "files/my-fatawa/commodity-exchange-english.pdf"
+    }
+  ]
+}

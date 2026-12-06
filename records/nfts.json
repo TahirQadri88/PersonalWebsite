@@ -1,0 +1,18 @@
+{
+  "id": "nfts",
+  "title": "این ایف ٹیز N.F.Ts (نان فنجیبل ٹوکنز) — شرعی نقطۂ نگاہ سے ایک تجزیہ",
+  "language": "ur",
+  "kind": "فتویٰ",
+  "description": "A ruling on non-fungible tokens in Ḥanafī fiqh, issued as a fatwā and published as a booklet.",
+  "descriptionUr": "نان فنجیبل ٹوکنز (این ایف ٹیز) کے بارے میں فقہِ حنفی کی روشنی میں تحقیقی فتویٰ، جو بعد ازاں رسالے کی صورت میں شائع ہوا۔",
+  "tags": [
+    "عصری مسائل",
+    "بیوع"
+  ],
+  "files": [
+    {
+      "label": "Urdu PDF",
+      "url": "files/booklets-authored/nfts.pdf"
+    }
+  ]
+}
