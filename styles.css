@@ -4264,6 +4264,42 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
   border-top: 1px solid var(--line);
 }
 
+.post-foot .back-to-top { margin-inline-start: auto; }
+
+/* Contents of a long piece — its own headings as links, above the words.
+   Quiet: hairline above and below, small label, the list in the page's
+   ink, each row a full-height tap target. */
+.page-contents {
+  margin: 4px 0 34px;
+  padding: 14px 0 10px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.page-contents-label {
+  margin: 0 0 4px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.page-contents ol { margin: 0; padding: 0; list-style: none; }
+.page-contents li.is-sub { padding-inline-start: 1.2em; }
+.page-contents a {
+  display: block;
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--moss);
+  text-decoration: none;
+  line-height: 1.4;
+}
+.page-contents a:lang(ur) { font-family: var(--font-urdu); font-size: 21px; line-height: 1.9; padding: 4px 0; }
+.page-contents a:lang(ar) { font-family: var(--font-arabic); font-size: 21px; padding: 6px 0; }
+.page-contents a:hover { color: var(--ink-title); }
+/* The jump lands the heading below the sticky header, not under it. */
+.post-body h2, .post-body h3 { scroll-margin-top: 84px; }
+
 /* Share and Print. They sit under the piece, not above it: a reader
    decides to pass something on after reading it, and a row of buttons
    before the first line only asks them to act before they know what

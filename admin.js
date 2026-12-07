@@ -5067,7 +5067,7 @@
       panels ? ['              <div class="bio-panels">', panels, '              </div>'].join('\n') : null,
       pdfHref
         ? ['              <p class="bio-source">',
-           '                <a class="document-link" href="' + e(pdfHref) + '" target="_blank" rel="noopener">',
+           '                <a class="document-link" href="' + e(pdfHref) + '">',
            '                  ' + e((bio.pdf && bio.pdf.label) || 'Open the PDF') +
              ' <span data-icon="open" aria-hidden="true"></span>',
            '                </a>',
@@ -5279,8 +5279,7 @@
     var pdf = bio.pdf && bio.pdf.url
       ? [
           pad(i + 4) + '<p class="bio-source">',
-          pad(i + 6) + '<a class="document-link" href="' + e(bio.pdf.url) +
-            '" target="_blank" rel="noopener">',
+          pad(i + 6) + '<a class="document-link" href="' + e(bio.pdf.url) + '">',
           pad(i + 8) + e(bio.pdf.label || 'Open the PDF') +
             ' <span data-icon="open" aria-hidden="true"></span>',
           pad(i + 6) + '</a>',

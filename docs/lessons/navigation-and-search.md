@@ -751,3 +751,13 @@ ground. A pill is a control you are about to press; these are the site's
 own chrome. Lapis because it is a statement about **where you are**,
 which is the one job that colour has here, and which the pill's own
 comment already says.
+
+## A file opens in the same tab; a long page has its way round at both ends
+Reported from a phone: a PDF opened in a new tab and left the reader stranded — the way back was finding the old tab.
+A file of this site (PDF, page, chart) now opens in the SAME tab (`sameTab()` in common.js); only a link off the
+site keeps `target="_blank"`. The phone's own Back then returns to the page. The author's introduction PDF too.
+And a long piece (more than three screens) gains, from common.js like Share and More in, so every page already
+written has it: **Contents** at the top — its own h2/h3 headings as 44px links, in the heading's own script — when
+it has two or more, and **↑ Back to top** in the foot row beside the way back (`#top`, the browser's own; a work
+page with no foot of its own gets the same row). `scroll-margin-top` keeps a jumped-to heading clear of the sticky
+header. Looked at on both insurance fatwas; jumps measured.

@@ -299,7 +299,7 @@
           '<a class="' + (className || 'document-link') + (rtl ? ' ' + scriptClass(language) : '') + '"' +
           (rtl ? ' lang="' + language + '" dir="rtl" aria-label="' + escapeHtml(says) + '"' : '') +
           ' title="' + escapeHtml(says) + '"' +
-          ' href="' + url + '" target="_blank" rel="noopener">' +
+          ' href="' + url + '"' + sameTab(file.url) + '>' +
           escapeHtml(rtl ? label : says) + ' ' + icon('open', 'icon-inline') + '</a>';
         /* A web page is read, not saved. Its Download handed over the page
            alone, and a page that frames another file shows an empty box
@@ -688,6 +688,15 @@
   /* Always decorative: every icon here sits beside a word that already
      says the same thing, so it is hidden from a reader who is listening
      rather than looking, and taken out of the tab order. */
+  /* Where a link to a file opens. A PDF or a page of this site opens in
+     the SAME tab: on a phone a new tab leaves the reader in a document
+     with no way back but finding the old tab, and the browser's own Back
+     returns them to the page they came from. Only a link off the site
+     still opens a tab of its own, so the library stays behind it. */
+  function sameTab(href) {
+    return OFFSITE.test(String(href || '')) ? ' target="_blank" rel="noopener"' : '';
+  }
+
   function icon(name, className) {
     if (!name || !ICONS[name]) return '';
     return (
@@ -875,7 +884,7 @@
               'Download ' + icon('download', 'icon-inline') + '</a>') +
             '</p>';
           return (
-            '<li><a class="gallery-sheet" href="' + url + '" target="_blank" rel="noopener">' +
+            '<li><a class="gallery-sheet" href="' + url + '"' + sameTab(file.url) + '>' +
             '<img src="' + escapeHtml(file.preview || file.url) + '" alt="' + escapeHtml(label) + '" loading="lazy" />' +
             '</a>' + caption + '</li>'
           );
@@ -2022,6 +2031,90 @@
      start of it rather than nothing. Self is never in the list. A
      category holding nothing else writes no block at all — an empty
      "More in …" heading is worse than no heading. */
+  /* ---- Finding your way round a long page ----
+
+     A long article or ruling had a way back at the top and one at the
+     very end, and nothing between: a reader at the bottom of a fatwa had
+     to scroll the whole of it again to see where it began. Two things,
+     only where a page is long enough to need them (more than three
+     screens):
+
+     — at the top, **Contents**: the piece's own section headings as
+       links, when it has at least two. Each heading is given an id here.
+     — at the bottom, **Back to top** beside the way back to the list.
+       `#top` is the browser's own "top of the document"; no script
+       scrolls anything, and a reduced-motion reader gets the jump the
+       browser gives.
+
+     Mounted from here, as Share and More in are, so every page already
+     written has it without being regenerated. Without JavaScript the
+     page is exactly what it was. */
+  function pageNavigation(record) {
+    var tall = document.documentElement.scrollHeight > window.innerHeight * 3;
+    if (!tall) return;
+    var body = document.getElementById('post-body');
+
+    if (body) {
+      var heads = Array.prototype.filter.call(body.querySelectorAll('h2, h3'), function (h) {
+        return h.textContent.replace(/\s+/g, '').length > 0;
+      });
+      if (heads.length >= 2) {
+        var nav = document.createElement('nav');
+        nav.className = 'page-contents';
+        nav.setAttribute('aria-label', 'Contents');
+        var label = document.createElement('p');
+        label.className = 'page-contents-label';
+        label.textContent = 'Contents';
+        nav.appendChild(label);
+        var list = document.createElement('ol');
+        heads.forEach(function (h, n) {
+          if (!h.id) h.id = 'section-' + (n + 1);
+          var item = document.createElement('li');
+          if (h.tagName === 'H3') item.className = 'is-sub';
+          var link = document.createElement('a');
+          link.href = '#' + h.id;
+          link.textContent = h.textContent.replace(/\s+/g, ' ').trim();
+          /* The heading's own script and direction, so an Urdu heading is
+             listed in Nastaliq, right to left, wherever the list sits. */
+          var lang = h.closest('[lang]');
+          if (lang) {
+            link.setAttribute('lang', lang.getAttribute('lang'));
+            link.setAttribute('dir', lang.closest('[dir]') ? lang.closest('[dir]').getAttribute('dir') : 'auto');
+          }
+          item.appendChild(link);
+          list.appendChild(item);
+        });
+        nav.appendChild(list);
+        body.parentNode.insertBefore(nav, body);
+      }
+    }
+
+    var top = document.createElement('a');
+    top.className = 'text-link back-to-top';
+    top.href = '#top';
+    top.textContent = '↑ Back to top';
+    var foot = document.querySelector('.post-foot');
+    if (foot) {
+      foot.appendChild(top);
+    } else {
+      /* A work page has no foot of its own: give it the same row — the
+         way back to the list it came from, and Back to top. */
+      var back = document.querySelector('.work-hero .back-link');
+      var row = document.createElement('p');
+      row.className = 'post-foot';
+      if (back) {
+        var again = document.createElement('a');
+        again.className = 'text-link';
+        again.href = back.getAttribute('href');
+        again.textContent = back.textContent.replace(/\s+/g, ' ').trim();
+        row.appendChild(again);
+      }
+      row.appendChild(top);
+      var hero = document.querySelector('.work-hero');
+      if (hero) hero.appendChild(row);
+    }
+  }
+
   var MORE_MAX = 4;
 
   function moreLike(record) {
@@ -2154,6 +2247,7 @@
     /* Written once and used at both mount points below, so a post and a
        work cannot end up offering different things. */
     var onward = moreLike(mine);
+    pageNavigation(mine);
 
     /* ---- The mark beside the kind ----
 
