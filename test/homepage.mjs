@@ -4243,8 +4243,12 @@ try {
        offers. */
     t('  …the reading one says it reads, and online',
       m.every((f) => /^Read .* online$/.test(f.text)), m.map((f) => f.text).join(' | '));
-    t('  …and opens in the browser rather than saving',
-      m.every((f) => f.blank === '_blank' && !f.downloads), JSON.stringify(m));
+    /* …and in the SAME tab. It used to open a new one, and on a phone
+       that left the reader in a PDF with no way back but hunting for the
+       old tab; the browser's own Back is the way back now. A file of this
+       site never carries target="_blank" (an offsite link still may). */
+    t('  …and opens in the browser rather than saving, in the same tab',
+      m.every((f) => f.blank === null && !f.downloads), JSON.stringify(m));
     await context.close();
   }
 
