@@ -364,6 +364,14 @@ function* walkFiles(dir) {
        megapixel. A 99-page slide deck at 7 MB is 73 KB a page, which is
        fine, and a flat 5 MB would have called it heavy. */
     if (!why.length && size > LIMIT.any && !/\.(pdf|png|jpe?g)$/i.test(path)) why.push(mb(size));
+    /* The editor's Worker refuses any file over 512 KB, and the generated
+       files grow with the library. Warn well before a publish is refused:
+       for search-index.js the remedy is to build it in a GitHub Action
+       after each publish instead of sending it from the editor. */
+    if (/^(search-index\.js|content\.js|records\/_library\.json)$/.test(path) && size > 400 * 1024)
+      why.push('over 400 KB of the Worker\'s 512 KB limit — ' + (path === 'search-index.js'
+        ? 'move its building to a GitHub Action before a publish is refused'
+        : 'slim what every page loads before a publish is refused'));
     if (!why.length) continue;
     if (KNOWN[path]) { known.push(path + ' (' + mb(size) + ') — ' + KNOWN[path]); continue; }
     warnings.push([path, mb(size) + ': ' + why.join('; ')]);
