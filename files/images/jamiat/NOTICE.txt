@@ -1,0 +1,12 @@
+Jamiat Ishaat Ahle Sunnat (Pakistan) marks, kept here for posts and infographics
+made from the fatawa of Darul Ifta an-Noor.
+
+jamiat-logo.svg       the emblem, cut out of its background (transparent), redrawn as
+                      vector shapes from a 283 px picture. The small writing on the
+                      book and the ribbon is approximate when enlarged.
+jamiat-name-gold.svg  the name calligraphy (جمعیت اشاعت اہلسنت پاکستان) in gold #C9A227,
+                      transparent ground. Change the fill to recolour it.
+
+Both marks belong to Jamiat Ishaat Ahle Sunnat (Pakistan). They are not this
+site's own mark; the site's seal and name calligraphy are in ../stamp and ../calligraphy.
+Added 8 December 2026.
