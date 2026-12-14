@@ -315,6 +315,21 @@ window.siteContent = {
             { label: "Part 2", url: "files/social-media-posts-and-pamphlets/talab-e-ilm-part-2.jpg", preview: "files/social-media-posts-and-pamphlets/talab-e-ilm-part-2-preview.jpg" },
             { label: "Part 3", url: "files/social-media-posts-and-pamphlets/talab-e-ilm-part-3.jpg", preview: "files/social-media-posts-and-pamphlets/talab-e-ilm-part-3-preview.jpg" }
           ]
+        },
+        {
+          id: "dad-ka-makhraj-infographic",
+          title: "ضاد کو ظاء، ذال یا دال پڑھنا غلط کیوں؟",
+          language: "ur",
+          subtitle: "ضاد کا مخرج، ایک نقشے میں",
+          kind: "معلوماتی پمفلٹ",
+          date: "2026-12-08",
+          description: "The articulation point of ḍād, and why reading it as ẓāʾ, dhāl or dāl is wrong. One sheet drawn from fatwa TF-4383 of Dārul Iftā an-Nūr, written by Muḥammad ʿIrfān Akhtarī Qādrī Naʿīmī.",
+          descriptionUr: "ضاد کا مخرج، اور اسے ظاء، ذال یا دال پڑھنا کیوں غلط ہے۔ دار الافتاء النور کے فتویٰ TF-4383 سے ماخوذ ایک نقشہ؛ کتبہ: محمد عرفان اختری قادری نعیمی۔",
+          tags: ["تجوید", "مخارج", "ضاد", "نماز"],
+          files: [
+            { label: "تصویر", url: "files/social-media-posts-and-pamphlets/dad-ka-makhraj.png", preview: "files/social-media-posts-and-pamphlets/dad-ka-makhraj-preview.jpg" },
+            { label: "PDF", url: "files/social-media-posts-and-pamphlets/dad-ka-makhraj.pdf" }
+          ]
         }
       ]
     },
