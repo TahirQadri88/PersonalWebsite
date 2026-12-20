@@ -295,7 +295,7 @@ Holds the header, the rail, the search boxes, tap targets, galleries and file li
 - A guard can encode the symptom instead of the rule
 - The current page was marked for a screen reader and not for the eye
 
-## [Motion and decoration](lessons/motion-and-decoration.md) — 38 lessons
+## [Motion and decoration](lessons/motion-and-decoration.md) — 39 lessons
 
 Holds icons, the recent strip, scroll-driven arrival, staggers, the hero ornament and the marks, and every measurement of what moves where somebody reads.
 
@@ -337,6 +337,7 @@ Holds icons, the recent strip, scroll-driven arrival, staggers, the hero ornamen
 - The library arrives as you come to it, which is the first motion here allowed on content
 - `entry 0% cover 18%` measured both safest and most visible, after two wrong readings
 - A range measured in the panel moves on the screen when the panel grows
+- The theme change fades, and the fade is the browser's, not ours
 
 ## [Colour and theme](lessons/colour-and-theme.md) — 31 lessons
 

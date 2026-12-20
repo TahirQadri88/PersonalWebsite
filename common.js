@@ -2491,10 +2491,18 @@
       b.title = choice.title;
       b.textContent = choice.label;
       b.addEventListener('click', function () {
-        rememberTheme(choice.key);
-        if (choice.key) document.documentElement.setAttribute('data-theme', choice.key);
-        else document.documentElement.removeAttribute('data-theme');
-        show(choice.key);
+        function apply() {
+          rememberTheme(choice.key);
+          if (choice.key) document.documentElement.setAttribute('data-theme', choice.key);
+          else document.documentElement.removeAttribute('data-theme');
+          show(choice.key);
+        }
+        /* A fade rather than a snap (styles.css says why). Only where the
+           browser offers it and the reader has not asked for less motion;
+           everywhere else the change is instant, as it always was. */
+        var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (document.startViewTransition && !calm) document.startViewTransition(apply);
+        else apply();
       });
       buttons.push(b);
       box.appendChild(b);

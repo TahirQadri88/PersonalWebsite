@@ -803,3 +803,27 @@ window first and left two icons of eight to judge.
 Both are the lesson "a guard tuned to the size of the library stops being
 a guard" arriving twice more. The library grows; a test that names its
 current shape will go red for growing.
+
+### The theme change fades, and the fade is the browser's, not ours
+
+20 December 2026, from a login design whose best idea was a soft change
+from day to night. Here the Day/Night pill snapped: a reader at night
+pressing Night got a flash of the whole light page first, and a reader
+pressing Day got the reverse. Now the click runs inside
+`document.startViewTransition`, a 0.4s cross-fade of the whole page
+(`::view-transition-old/new(root)` in styles.css).
+
+Why this way and not a `transition` on colours: a transition on every
+token-coloured element is hundreds of animations, each finishing at its
+own moment, and would touch every rule in the file. The view transition
+is two pictures: the old one shown until the new one is drawn, so
+nothing is ever invisible. Without the API, or with
+`prefers-reduced-motion: reduce`, the change is instant as before.
+Measured: under `reduce` the attribute is set in the same tick and no
+`::view-transition` animation exists; without it the attribute is set a
+frame later and the fade runs.
+
+What was NOT taken from that design, on purpose: its soft raised-and-
+sunken surfaces (grey on grey, low contrast, the card that does not look
+like a card), and its progress dots, which belong to a form of steps,
+and this site has none.

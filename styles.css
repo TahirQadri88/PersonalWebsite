@@ -5242,3 +5242,13 @@ footer .theme-choice[aria-pressed="true"] {
   .theme-pill { margin-inline-start: 0; }
   .theme-choice { padding: 7px 11px; font-size: 11px; }
 }
+
+/* Changing theme fades the whole page from one to the other instead of
+   snapping, which at night is a flash of white in the face. It is the
+   browser's own cross-fade (common.js starts it with startViewTransition),
+   so nothing on the page is ever hidden: the old picture is shown until
+   the new one is drawn. A browser without it, or a reader who asked for
+   less motion, changes at once exactly as before. Under half a second,
+   because the reader asked for this and should not wait for it. */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.4s; animation-timing-function: ease; }
