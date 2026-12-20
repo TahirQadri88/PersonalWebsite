@@ -827,3 +827,17 @@ What was NOT taken from that design, on purpose: its soft raised-and-
 sunken surfaces (grey on grey, low contrast, the card that does not look
 like a card), and its progress dots, which belong to a form of steps,
 and this site has none.
+
+### "Reading in Jameel Noori" was said before it was true
+
+20 December 2026, same review. Choosing Jameel in the `Aa` panel said
+"Reading in Jameel Noori." at once, while the 6.5MB face was still on
+its way and the page still in Mehr: seconds on a phone, and for ever
+when the download failed, with no word of it. The line now says
+"Downloading Jameel Noori, about 6.5 MB…", then which face the reader
+actually has, or that it did not download and the page is still in
+Mehr (`document.fonts.load`, skipped when `fonts.check` says it is
+already here). A late answer is dropped if the reader has since chosen
+Mehr. Measured with the font held back 2s, with it refused, and with a
+change of mind mid-download; the failure line fits in two lines at 320px.
+A control that is working must say so, as much as one that fails.

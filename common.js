@@ -1458,6 +1458,8 @@
      plain words alone hide a real charge, and the number alone is what
      the old control already said and nobody could act on. */
   var FACE_COST = 'Takes a few seconds the first time — about 6.5 MB.';
+  /* The family as styles.css names it, asked for at the size of a line. */
+  var JAMEEL_PROBE = '1em "Jameel Noori Nastaleeq"';
 
   function readingFace(depth) {
     var wrap = document.createElement('div');
@@ -1564,6 +1566,29 @@
       say.textContent = want
         ? 'Reading in Jameel Noori.'
         : 'Reading in Mehr — lighter on a slow connection.';
+      /* Said while it is still true. Choosing Jameel starts a 6.5MB
+         download, and until it lands the page is still in Mehr — so
+         "Reading in Jameel Noori" was false for the seconds it takes on a
+         phone, and for ever when the download failed, with nothing on the
+         page to say so. Now the line says it is downloading, then says
+         which face the reader actually has. A late answer about a choice
+         the reader has since changed is not shown. */
+      if (want && document.fonts && document.fonts.load &&
+          !document.fonts.check(JAMEEL_PROBE, 'ا')) {
+        say.textContent = 'Downloading Jameel Noori, about 6.5 MB…';
+        var stillWanted = function () {
+          return document.documentElement.classList.contains('jameel');
+        };
+        document.fonts.load(JAMEEL_PROBE, 'ا').then(function (faces) {
+          if (!faces || !faces.length) throw new Error('no face');
+          if (stillWanted()) say.textContent = 'Reading in Jameel Noori.';
+        }).catch(function () {
+          if (stillWanted()) {
+            say.textContent = 'Jameel Noori did not download, so the page is still in Mehr. ' +
+              'Try again on a better connection.';
+          }
+        });
+      }
       shut();
       open.focus();
     }
