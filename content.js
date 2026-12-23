@@ -330,6 +330,21 @@ window.siteContent = {
             { label: "تصویر", url: "files/social-media-posts-and-pamphlets/dad-ka-makhraj.png", preview: "files/social-media-posts-and-pamphlets/dad-ka-makhraj-preview.jpg" },
             { label: "PDF", url: "files/social-media-posts-and-pamphlets/dad-ka-makhraj.pdf" }
           ]
+        },
+        {
+          id: "nabi-kareem-ki-jami-dua",
+          title: "نبی کریم ﷺ کی ایک جامع دعا",
+          language: "ur",
+          subtitle: "عربی متن اور اردو ترجمہ، سطر بہ سطر",
+          kind: "معلوماتی پمفلٹ",
+          date: "2026-12-23",
+          description: "A comprehensive supplication of the Prophet ﷺ, narrated by Ibn ʿAbbās (may Allah be pleased with them both), in Arabic with a line-by-line Urdu translation. Text from Sunan al-Tirmidhī, 3551; translation by Muftī Aḥmad Yār Khān Naʿīmī (may Allah have mercy on him), from Mirʾāt al-Manājīḥ.",
+          descriptionUr: "حضرت ابنِ عباس رضی اللہ عنہما سے مروی نبی کریم ﷺ کی ایک جامع دعا، سطر بہ سطر اردو ترجمے کے ساتھ۔ متن: سنن الترمذی، حدیث ۳۵۵۱؛ ترجمہ: مفتی احمد یار خان نعیمی رحمہ اللہ، مرآۃ المناجیح۔",
+          tags: ["دعا", "جامع دعائیں", "حدیث", "اذکار"],
+          files: [
+            { label: "تصویر", url: "files/social-media-posts-and-pamphlets/nabi-kareem-ki-jami-dua.png", preview: "files/social-media-posts-and-pamphlets/nabi-kareem-ki-jami-dua-preview.jpg" },
+            { label: "PDF", url: "files/social-media-posts-and-pamphlets/nabi-kareem-ki-jami-dua.pdf" }
+          ]
         }
       ]
     },
