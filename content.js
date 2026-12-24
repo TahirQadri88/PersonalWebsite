@@ -471,7 +471,7 @@ window.siteContent = {
           kind: "مضمون",
           date: "2026-12-24",
           description: "Five hadiths on which the religion turns: intention, the lawful and the unlawful, leaving what does not concern you, loving for your brother what you love for yourself, and zuhd. Each is explained from the classical commentaries, with references.",
-          descriptionUr: "نیت، حلال و حرام، لایعنی کو چھوڑنا، بھائی کے لیے وہی پسند کرنا جو اپنے لیے، اور زہد۔ ہر حدیث کا متن اور ترجمہ، پھر شارحین کے بیان کردہ فوائد حوالے کے ساتھ، اور آخر میں سبق۔",
+          descriptionUr: "نیت، حلال و حرام، بے فائدہ کاموں کو چھوڑنے، بھائی کی خیر خواہی اور زہد کے بارے میں پانچ بنیادی حدیثیں۔ ہر حدیث کا متن اور ترجمہ، شارحین کے بیان کردہ فوائد حوالوں کے ساتھ، اور آخر میں سبق۔",
           tags: ["حدیث", "اربعین", "نیت", "حلال و حرام", "زہد"],
           page: "posts/paanch-bunyadi-ahadees.html"
         },
