@@ -464,6 +464,18 @@ window.siteContent = {
       blurb: "Shorter pieces written as they come.",
       works: [
         {
+          id: "paanch-bunyadi-ahadees",
+          title: "پانچ بنیادی احادیث",
+          language: "ur",
+          subtitle: "فوائد و اسباق",
+          kind: "مضمون",
+          date: "2026-12-24",
+          description: "Five hadiths on which the religion turns: intention, the lawful and the unlawful, leaving what does not concern you, loving for your brother what you love for yourself, and zuhd. Each is explained from the classical commentaries, with references.",
+          descriptionUr: "نیت، حلال و حرام، لایعنی کو چھوڑنا، بھائی کے لیے وہی پسند کرنا جو اپنے لیے، اور زہد۔ ہر حدیث کا متن اور ترجمہ، پھر شارحین کے بیان کردہ فوائد حوالے کے ساتھ، اور آخر میں سبق۔",
+          tags: ["حدیث", "اربعین", "نیت", "حلال و حرام", "زہد"],
+          page: "posts/paanch-bunyadi-ahadees.html"
+        },
+        {
           id: "tawfiq-and-sincerity",
           title: "The Rarest, Most Precious Things: Tawfīq and Ikhlāṣ",
           language: "en",
