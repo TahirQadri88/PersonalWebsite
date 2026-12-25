@@ -299,7 +299,13 @@
   </url>
   <url>
     <loc>https://tahirqadri.com.pk/posts/paanch-bunyadi-ahadees.html</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tahirqadri.com.pk/posts/five-foundational-hadiths.html</loc>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.8</priority>
   </url>
