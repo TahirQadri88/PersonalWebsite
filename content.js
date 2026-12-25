@@ -464,6 +464,32 @@ window.siteContent = {
       blurb: "Shorter pieces written as they come.",
       works: [
         {
+          id: "five-foundational-hadiths",
+          title: "Five Foundational Ḥadīths",
+          language: "en",
+          subtitle: "Benefits and lessons",
+          kind: "مضمون",
+          date: "2026-12-25",
+          description: "Five ḥadīths on which the religion turns: intention, the lawful and the unlawful, leaving what is of no benefit, loving for your brother what you love for yourself, and zuhd. Each has its text and translation, points from the classical commentaries with references, and the lessons it teaches.",
+          descriptionUr: "نیت، حلال و حرام، بے فائدہ کاموں کو چھوڑنے، بھائی کی خیر خواہی اور زہد کے بارے میں پانچ بنیادی حدیثیں۔ ہر حدیث کا متن اور ترجمہ، شارحین کے بیان کردہ فوائد حوالوں کے ساتھ، اور آخر میں سبق۔",
+          tags: ["Ḥadīth", "Arbaʿīn", "Intention", "Halal and haram", "Zuhd"],
+          page: "posts/five-foundational-hadiths.html",
+          alsoIn: "paanch-bunyadi-ahadees"
+        },
+        {
+          id: "paanch-bunyadi-ahadees",
+          title: "پانچ بنیادی احادیث",
+          language: "ur",
+          subtitle: "فوائد و اسباق",
+          kind: "مضمون",
+          date: "2026-12-25",
+          description: "Five ḥadīths on which the religion turns: intention, the lawful and the unlawful, leaving what is of no benefit, loving for your brother what you love for yourself, and zuhd. Each has its text and translation, points from the classical commentaries with references, and the lessons it teaches.",
+          descriptionUr: "نیت، حلال و حرام، بے فائدہ کاموں کو چھوڑنے، بھائی کی خیر خواہی اور زہد کے بارے میں پانچ بنیادی حدیثیں۔ ہر حدیث کا متن اور ترجمہ، شارحین کے بیان کردہ فوائد حوالوں کے ساتھ، اور آخر میں سبق۔",
+          tags: ["حدیث", "اربعین", "نیت", "حلال و حرام", "زہد"],
+          page: "posts/paanch-bunyadi-ahadees.html",
+          alsoIn: "five-foundational-hadiths"
+        },
+        {
           id: "tawfiq-and-sincerity",
           title: "The Rarest, Most Precious Things: Tawfīq and Ikhlāṣ",
           language: "en",
