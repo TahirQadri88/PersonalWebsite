@@ -1668,3 +1668,35 @@ old picture had — drawn INLINE (`bioCalligraphy` in admin.js writes it into th
 Not `<img src=….svg>` (it cannot take the page's colour) and not a CSS mask (refused from file://, and a refused mask
 draws nothing). Its coordinates are as drawn: rounding them to a tenth merged neighbouring numbers ("2.3" then ".95"
 became "2.31") and the drawing came out as two dots — the measured box was right and the page was empty. Looked at.
+
+### A mushaf face for Quranic text: DigitalKhatt <dk-text>, on trial
+
+December 2026, on branch `claude/digitalkhatt-trial`, one post
+(`qawi-aur-ameen`). DigitalKhatt's `<dk-text>` draws Uthmani text in the
+New Madina face with real kashida justification, on a canvas, from
+WebAssembly. Vendored whole in `files/vendor/digitalkhatt/` (MIT + OFL,
+0.1.0-beta.1): about 3.1 MB on disk, about 1.1 MB over the wire,
+fetched only by a page that has a `<dk-text>`, by four lines in common.js.
+Drawn in about 1.1 s on a fast connection.
+
+What it took, and each one is a decision someone may want to undo:
+- The page builder drops any tag it does not know, so the post markup
+  gained a mark: `Q` in admin.js's INLINE table, written as
+  `<dk-text lang="ar" dir="rtl">` and read back from it.
+- The policy every page carries forbade WebAssembly: `'wasm-unsafe-eval'`
+  was added to `script-src` everywhere. It allows WebAssembly to compile
+  and nothing else; JavaScript eval is still refused.
+- The component writes an inline `<style>` into its shadow root, which
+  `style-src 'self'` refuses. Rather than allow inline style site-wide,
+  the vendored `core/text-component.js` was patched to adopt a
+  constructed stylesheet, which the policy does not govern. A new
+  version of the package has to carry that patch again.
+- Uthmani text only, fetched with `turath_fetch_quran` (alquran.cloud,
+  quran-uthmani); the face is built for that rasm. The marks still want
+  checking against a printed Madina mushaf by the author.
+
+The three cases: with no JavaScript, on a file:// page, or if the
+download fails, the element is plain Arabic in the page's Amiri, which
+holds the Uthmani marks; nothing is hidden while it loads. Words drawn
+on the canvas cannot be selected; the text stays in the DOM for a screen
+reader.

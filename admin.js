@@ -2709,6 +2709,11 @@
        translation in one paragraph. The class is the one common.js already
        writes for an Arabic title inside an English description. */
     A: { open: '<span class="arabic-inline" lang="ar" dir="rtl">', close: '</span>' },
+    /* Quranic text, drawn in the Madina mushaf face by DigitalKhatt's
+       <dk-text> where common.js can load it, and plain Arabic in the
+       page's own face wherever it cannot. Uthmani text only: the face is
+       built for that rasm. A trial on one post, December 2026. */
+    Q: { open: '<dk-text lang="ar" dir="rtl">', close: '</dk-text>' },
     /* A citation: the source in brackets after the words it sources. */
     c: { open: '<span class="cite">', close: '</span>' },
     /* …and one short enough to be kept on a single line: «(البقرة» ending
@@ -2741,6 +2746,7 @@
     if (el.classList.contains('ink-gold')) return 'r';
     if (el.classList.contains('ink-moss')) return 'n';
     if (tag === 'MARK') return 'h';
+    if (tag === 'DK-TEXT') return 'Q';
     if (el.classList.contains('arabic-inline')) return 'A';
     if (el.classList.contains('cite-short')) return 'k';
     if (el.classList.contains('cite')) return 'c';
@@ -7769,7 +7775,7 @@
      the only kind these pages can have; `frame-ancestors` cannot ride in
      one and is therefore absent. It must stay identical to the policy in
      index.html, work.html and 404.html, and there is a guard that says so. */
-  var CSP = "default-src 'none'; script-src 'self'; " +
+  var CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; " +
     "style-src 'self' https://fonts.googleapis.com; " +
     "font-src 'self' https://fonts.gstatic.com; " +
     "img-src 'self' data:; connect-src 'self'; " +

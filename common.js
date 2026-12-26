@@ -2539,6 +2539,19 @@
 
   themeControl();
 
+  /* Quranic text in the Madina mushaf face (DigitalKhatt's <dk-text>,
+     vendored in files/vendor/digitalkhatt, MIT + OFL). A trial on one
+     post. Fetched only by a page that has a <dk-text>, so no other page
+     pays its 1.1 MB. Until it draws, and for ever if it cannot (no
+     JavaScript, a file:// page, an old browser), the element is ordinary
+     text in the page's own Arabic face: nothing waits invisible for it.
+     The path is relative to this file, which sits at the site's root. */
+  if (document.querySelector('dk-text') && !window.customElements.get('dk-text')) {
+    import('./files/vendor/digitalkhatt/main.js').catch(function (error) {
+      console.warn('The mushaf face did not load; the ayah stays in the page face.', error);
+    });
+  }
+
   mountCardSearch();
 
   /* The icon sprite, before anything that might reference it. */
