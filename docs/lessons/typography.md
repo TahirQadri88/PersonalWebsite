@@ -1691,9 +1691,17 @@ What it took, and each one is a decision someone may want to undo:
   the vendored `core/text-component.js` was patched to adopt a
   constructed stylesheet, which the policy does not govern. A new
   version of the package has to carry that patch again.
-- Uthmani text only, fetched with `turath_fetch_quran` (alquran.cloud,
-  quran-uthmani); the face is built for that rasm. The marks still want
-  checking against a printed Madina mushaf by the author.
+- The text must be in the ENCODING the face was built for, not only the
+  rasm. The first try used alquran.cloud's quran-uthmani (Tanzil): it
+  writes a waqf mark as its own word, ` ۖ ` with a space each side, and
+  the face drew that ۖ on top of the ḍamma of ٱسْتَـْٔجِرْهُ. The author
+  saw it at once. DigitalKhatt's own Madina text (its repository,
+  apps/site-angular/.../quranotf/pages.component.ts.html) differs from
+  Tanzil in encoding only, no letter or vowel: the waqf mark joined to
+  its word (`ٱسْتَـْٔجِرْهُۖ`), ي not ى in ٱلْقَوِيُّ, and hamza before
+  sukūn, shadda before ḍamma. Copied from there, the mark stacks cleanly.
+  So an ayah for <dk-text> comes from DigitalKhatt's text, compared
+  letter by letter against a fetched Uthmani text, never retyped.
 
 The three cases: with no JavaScript, on a file:// page, or if the
 download fails, the element is plain Arabic in the page's Amiri, which
