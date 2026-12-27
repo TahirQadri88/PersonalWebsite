@@ -1668,3 +1668,36 @@ old picture had — drawn INLINE (`bioCalligraphy` in admin.js writes it into th
 Not `<img src=….svg>` (it cannot take the page's colour) and not a CSS mask (refused from file://, and a refused mask
 draws nothing). Its coordinates are as drawn: rounding them to a tenth merged neighbouring numbers ("2.3" then ".95"
 became "2.31") and the drawing came out as two dots — the measured box was right and the page was empty. Looked at.
+
+### Quranic text is set in DigitalKhatt IndoPak, and the Madina component lost to it
+
+December 2026. DigitalKhatt's `<dk-text>` component (New Madina face,
+kashida justification, drawn on a canvas from WebAssembly) was tried on
+`qawi-aur-ameen` first and taken out again: 1.1 MB, a beta untested on
+phones, words that cannot be selected, `'wasm-unsafe-eval'` added to
+every page's policy, and a patch inside the vendored code to get past
+`style-src 'self'`. It also showed how exact the encoding has to be:
+Tanzil's text writes a waqf mark as a word of its own after a space, and
+the face drew that mark on top of the ḍamma before it. The author saw
+it at once.
+
+What replaced it: the same project's **IndoPak** face as an ordinary web
+font, `files/fonts/digitalkhatt-indopak.woff2`, 127 KB, OFL. It is the
+style the site's readers know from the Taj Company mushafs, real
+selectable text, no script, no policy change, and fetched only by a page
+that has an ayah (`.quran-text`, the `Q` mark in admin.js). It has only
+a weight axis, so it draws the same in any browser; it cannot stretch
+letters the way the component could.
+
+- The text comes from DigitalKhatt's own Indo-Pak text (digitalkhatt-js,
+  apps/site-angular/src/app/services/indopak/corpus.json, one entry per
+  word, the ayah number its own entry), copied, never retyped. The face is
+  built for that encoding of the marks.
+- Its cmap was read before use: every character of the ayah is there
+  except U+00A0, which the browser takes from Amiri — harmless, and it
+  keeps ۝٢٦ from falling to a line of its own.
+- Set at 400 whatever the paragraph's weight (the face is heavy by
+  design) and at line-height 2.1, where one line's marks clear the next.
+- The reference after it is `cite cite-short`, which keeps
+  «(القصص:٢٨/ ٢٦)» on one line: at 390px the old `text-small` span broke
+  it after the slash.

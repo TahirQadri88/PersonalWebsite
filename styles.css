@@ -956,6 +956,28 @@ h1, h2, h3 {
   line-height: 1;
 }
 
+/* Quranic text, in the Indo-Pak mushaf style the site's readers know from
+   the Taj Company mushafs at home: DigitalKhatt IndoPak (OFL, 127KB, see
+   files/fonts/digitalkhatt-indopak-NOTICE.txt). Only an ayah asks for it,
+   so only a page with one fetches it. The text must be DigitalKhatt's own
+   Indo-Pak text: the face is built for that encoding of the marks.
+   Real text, so it can be selected and copied; with the face not yet
+   here it is Amiri, which holds every mark it uses. The face is heavy by
+   design, so it is set at 400 whatever the paragraph's weight. Its marks
+   stand tall, and the line is opened to 2.1 so one line's harakat do not
+   touch the next line's letters. */
+@font-face {
+  font-family: "DigitalKhatt IndoPak";
+  src: url("files/fonts/digitalkhatt-indopak.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+.quran-text {
+  font-family: "DigitalKhatt IndoPak", var(--font-arabic);
+  font-weight: 400;
+  line-height: 2.1;
+}
+
 /* A label that happens to be Urdu or Arabic keeps label proportions —
    it must not inflate to title size — but takes the right script. The
    same goes for a download button whose label is Urdu.
