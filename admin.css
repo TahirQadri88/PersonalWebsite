@@ -886,3 +886,23 @@
 .writing-menu option.is-ink-gold { color: var(--gold); }
 .writing-menu option.is-ink-moss { color: var(--moss); }
 .writing-menu option.is-highlight { background: var(--mark-ground); }
+
+/* Tables in the writing box. Each cell is an editing area of its own; an
+   empty one still needs the height of a line to take a caret on a phone. */
+.writing-canvas .post-table :is(td, th) { min-height: 1.6em; }
+.writing-canvas .post-table :is(td, th):focus { outline: 2px solid var(--moss); outline-offset: -2px; }
+/* The table bar: a row under the rail, only while the caret is in a cell. */
+.writing-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; }
+.writing-table-tools[hidden] { display: none; }
+.writing-table-tools .writing-group-label { margin-inline-end: 4px; }
+.writing-tool.is-delete { color: #a3341f; } /* the editor's one red, as .admin-danger */
+/* On a phone the bar is one line that does not wrap, so the table bar
+   would join it and push the page sideways (measured: 669px of 390).
+   While the caret is in a cell the bar is allowed to wrap, and the table
+   bar takes a line of its own that scrolls sideways like the rail. */
+@media (max-width: 560px) {
+  .writing-tools.in-table { flex-wrap: wrap; }
+  .writing-table-tools { flex: 1 0 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; margin-top: 0; scrollbar-width: none; }
+  .writing-table-tools::-webkit-scrollbar { height: 0; }
+  .writing-table-tools .writing-tool { flex: 0 0 auto; }
+}

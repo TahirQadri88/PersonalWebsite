@@ -2029,6 +2029,179 @@ await page.waitForTimeout(150);
   await page.waitForTimeout(150);
 }
 
+/* ---- a table, made and changed in the box ---------------------------
+
+   Until now a table could only arrive in a post through a Word file, and
+   in the box it was held shut. Now the cells take typing and the shape
+   changes through the table bar — every change made in the file's own
+   model and built again, so these read the box AND the written page. */
+console.log('\ntables');
+{
+  const tableInfo = () => page.evaluate(() => {
+    const canvas = document.querySelector('.admin-row[open] .writing-canvas');
+    const wraps = canvas.querySelectorAll('.table-wrap');
+    const wrap = wraps[wraps.length - 1];
+    const sel = getSelection();
+    let at = sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
+    if (at && at.nodeType !== 1) at = at.parentNode;
+    const bar = document.querySelector('.admin-row[open] .writing-table-tools');
+    return { tables: wraps.length,
+             rows: wrap ? wrap.querySelector('table').rows.length : 0,
+             cols: wrap ? wrap.querySelector('table').rows[0].cells.length : 0,
+             heads: wrap ? wrap.querySelectorAll('th').length : 0,
+             inCell: !!(at && at.closest && at.closest('.table-wrap td, .table-wrap th')),
+             bar: !!bar && !bar.hidden,
+             note: document.querySelector('.admin-row[open] .writing-note').textContent.trim(),
+             html: wrap ? wrap.innerHTML : '' };
+  });
+  const press = async (action) => {
+    await row.locator(`.writing-table-tools [data-table="${action}"]`).dispatchEvent('mousedown');
+    await page.waitForTimeout(110);
+  };
+  await newBlock(page, '');
+  await use(page, row, 'Table');
+  await page.waitForTimeout(150);
+  let now = await tableInfo();
+  t('Style → Table inserts a two-by-two table with a heading row',
+    now.rows === 2 && now.cols === 2 && now.heads === 2, JSON.stringify(now));
+  t('  …with the caret in its first cell and the table bar showing',
+    now.inCell && now.bar, JSON.stringify(now));
+  t('  …and Style reads Table while the caret is in it',
+    await showing(page, row, 'Style') === 'Table', await showing(page, row, 'Style'));
+
+  await page.keyboard.type('Kitab');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Quduri');
+  await page.waitForTimeout(120);
+  now = await tableInfo();
+  t('  …typed words land in the cell, and Enter moves to the cell below',
+    /<th[^>]*>Kitab<\/th>/.test(now.html) && /<td[^>]*>Quduri<\/td>/.test(now.html) &&
+    now.rows === 2, now.html);
+
+  /* Bold on three letters inside a cell: the cell, not the box, is the
+     editing area there, and focusing the box would lose the words. */
+  await page.evaluate(() => {
+    const canvas = document.querySelector('.admin-row[open] .writing-canvas');
+    const td = [...canvas.querySelectorAll('.table-wrap')].pop().querySelector('td');
+    const range = document.createRange();
+    range.setStart(td.firstChild, 0);
+    range.setEnd(td.firstChild, 3);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    td.focus();
+  });
+  await use(page, row, 'B');
+  await page.waitForTimeout(120);
+  now = await tableInfo();
+  t('  …Bold inside a cell marks only the letters picked out',
+    /<td[^>]*><b>Qud<\/b>uri<\/td>/.test(now.html), now.html);
+
+  await press('col+');
+  now = await tableInfo();
+  t('  …+ Column adds one column', now.cols === 3 && now.rows === 2, JSON.stringify(now));
+  await press('row+');
+  now = await tableInfo();
+  t('  …+ Row adds one row', now.rows === 3 && now.cols === 3, JSON.stringify(now));
+  await press('row-');
+  await press('col-');
+  now = await tableInfo();
+  t('  …− Row and − Column take one each away again',
+    now.rows === 2 && now.cols === 2 && /Kitab/.test(now.html) &&
+    /Quduri/.test(now.html.replace(/<[^>]+>/g, '')), JSON.stringify(now));
+  await press('head');
+  now = await tableInfo();
+  t('  …Heading row turns the top row into an ordinary one', now.heads === 0, JSON.stringify(now));
+  await press('head');
+  now = await tableInfo();
+  t('  …and back', now.heads === 2, JSON.stringify(now));
+
+  await use(page, row, 'Heading');
+  await page.waitForTimeout(120);
+  now = await tableInfo();
+  t('  …Style → Heading on a table is refused, and the bar says why',
+    now.tables >= 1 && /stays a table/.test(now.note), JSON.stringify(now));
+
+  /* A pasted two-line text stays one line in one cell, and a | and a
+     lone > survive being written and read again. */
+  await page.evaluate(() => {
+    const canvas = document.querySelector('.admin-row[open] .writing-canvas');
+    const th = [...canvas.querySelectorAll('.table-wrap')].pop().querySelectorAll('th')[1];
+    th.focus();
+    const range = document.createRange();
+    range.selectNodeContents(th);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    const data = new DataTransfer();
+    data.setData('text/plain', 'Musannif\nul | kitab');
+    th.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await page.waitForTimeout(150);
+  now = await tableInfo();
+  t('  …a two-line paste into a cell stays in that cell, as one line',
+    /<th[^>]*>Musannif ul \| kitab<\/th>/.test(now.html) && now.rows === 2, now.html);
+
+  await use(page, row, 'اردو');
+  await page.waitForTimeout(120);
+  {
+    const wrapAttrs = await page.evaluate(() => {
+      const wrap = [...document.querySelectorAll('.admin-row[open] .writing-canvas .table-wrap')].pop();
+      return wrap.getAttribute('lang') + ' ' + wrap.getAttribute('dir');
+    });
+    t('  …Script → اردو sets the table in Urdu, right to left', wrapAttrs === 'ur rtl', wrapAttrs);
+  }
+
+  /* And the page: what the file says, read back off the export. */
+  await page.click('#export');
+  await exported(page);
+  const written = await page.evaluate((name) => {
+    const section = [...document.querySelectorAll('#out-pages section')]
+      .find((x) => x.querySelector('h3') && x.querySelector('h3').textContent.trim() === 'posts/' + name + '.html');
+    return section ? section.querySelector('textarea').value : '';
+  }, POST);
+  const tableOut = (written.match(/<div class="table-wrap[^"]*" lang="ur"[\s\S]*?<\/div>/) || [''])[0];
+  t('  …and the written page has the table, its heading row and the bold',
+    /<th scope="col">Kitab<\/th>/.test(tableOut) && /<td><b>Qud<\/b>uri<\/td>/.test(tableOut), tableOut || written.length);
+  t('  …with the | kept as a | and no editing attribute left on it',
+    /Musannif ul \| kitab/.test(tableOut) && !/contenteditable/.test(tableOut), tableOut);
+  await page.evaluate(() => document.getElementById('export-dialog').close());
+  await page.waitForTimeout(150);
+
+  /* Delete, and Undo brings it back; then it goes, so the groups after
+     this one find the piece as they expect it. */
+  await page.evaluate(() => {
+    const td = [...document.querySelectorAll('.admin-row[open] .writing-canvas .table-wrap')].pop().querySelector('td');
+    td.focus();
+    const range = document.createRange();
+    range.selectNodeContents(td);
+    range.collapse(false);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  });
+  await page.waitForTimeout(80);
+  const before = (await tableInfo()).tables;
+  await press('delete');
+  now = await tableInfo();
+  t('  …Delete table takes it out, and says Undo brings it back',
+    now.tables === before - 1 && /Undo brings it back/.test(now.note), JSON.stringify(now));
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(160);
+  t('  …and Undo does', (await tableInfo()).tables === before, JSON.stringify(await tableInfo()));
+  await page.evaluate(() => {
+    const td = [...document.querySelectorAll('.admin-row[open] .writing-canvas .table-wrap')].pop().querySelector('td');
+    td.focus();
+    const range = document.createRange();
+    range.selectNodeContents(td);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  });
+  await page.waitForTimeout(80);
+  await press('delete');
+}
+
 /* ---- the Site & About panel -----------------------------------------
 
    The homepage's words are in content.js now, and this is the form that

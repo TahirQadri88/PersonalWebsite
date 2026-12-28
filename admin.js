@@ -924,7 +924,12 @@
          across the column rather than typed as a row of hyphens, which
          is what a page without one gets instead. */
       { value: 'rule', text: 'Divider', title: 'A line across the column, between one part and the next', cls: 'is-rule' },
-      { value: 'footnote', text: 'Footnote', title: 'A citation or footnote, set apart from the body', cls: 'is-footnote' }
+      { value: 'footnote', text: 'Footnote', title: 'A citation or footnote, set apart from the body', cls: 'is-footnote' },
+      /* In Style rather than a button of its own: the rail is full. It
+         also lets Style read "Table" with the caret in one, where it
+         used to show a value it had no option for. Inserts — it never
+         turns the line's words into a table. */
+      { value: 'table', text: 'Table', title: 'Insert a table — a heading row and one more, two columns' }
     ] },
     /* The marks that are reached for once a page rather than once a
        sentence, and the one that takes them all off again. A menu
@@ -1286,7 +1291,15 @@
     var state = blockState(block);
     /* A table is not restyled from the bar: made into a heading it would
        be a heading holding a table's markup, which the file cannot say. */
-    if (state.kind === 'table') return;
+    if (state.kind === 'table') {
+      if (field === 'language') {
+        var model = tableModel(block);
+        model.language = value;
+        rebuildTable(canvas, block, model, 0, 0);
+        return 'done';
+      }
+      return 'table-kept';
+    }
     /* A menu says what it wants and means it. A button toggles, because
        pressing the one already on is how you take it off again. */
     state[field] = !exact && field !== 'language' && state[field] === value
@@ -1332,6 +1345,158 @@
       after = made;
     }
     return after;
+  }
+
+  /* ---- Tables, edited in the box ------------------------------------
+
+     Words are typed into the cells; the shape — rows, columns, the
+     heading row — changes only through the table bar, and always through
+     the file's own model: read the table as the file would, change that,
+     build it again. Never by moving cells about in the DOM, which is how
+     a box and its file come to disagree. */
+  function caretCell(canvas) {
+    var selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return null;
+    var node = selection.getRangeAt(0).startContainer;
+    if (node && node.nodeType !== 1) node = node.parentNode;
+    var cell = node && node.closest ? node.closest('td,th') : null;
+    if (!cell) return null;
+    var wrap = cell.closest('.table-wrap');
+    return wrap && wrap.parentNode === canvas ? cell : null;
+  }
+  /* Row and LOGICAL column — a cell spanning two counts as two. */
+  function cellPlace(cell) {
+    var tr = cell.parentNode;
+    var col = 0;
+    for (var i = 0; i < cell.cellIndex; i += 1) col += Math.max(1, tr.cells[i].colSpan || 1);
+    return { row: tr.rowIndex, col: col };
+  }
+  function rowWidth(r) {
+    return r.cells.reduce(function (sum, cell) { return sum + cell.span; }, 0);
+  }
+  /* Read as the file reads it, with ragged rows (a Word table can have
+     them) filled out to the widest, so a column can be added to all. */
+  function tableModel(wrap) {
+    var b = readBlock(tableToText(wrap));
+    if (b.kind !== 'table') b = { kind: 'table', language: '', space: '', rows: [] };
+    var width = Math.max.apply(null, [1].concat(b.rows.map(rowWidth)));
+    b.rows.forEach(function (r) {
+      while (rowWidth(r) < width) r.cells.push({ text: '', span: 1 });
+    });
+    return b;
+  }
+  function emptyCells(n) {
+    var out = [];
+    for (var i = 0; i < n; i += 1) out.push({ text: '', span: 1 });
+    return out;
+  }
+  /* The cell covering a logical column, and where it starts. */
+  function cellCovering(r, col) {
+    var start = 0;
+    for (var i = 0; i < r.cells.length; i += 1) {
+      if (col < start + r.cells[i].span) return { index: i, start: start };
+      start += r.cells[i].span;
+    }
+    return { index: r.cells.length - 1, start: start - r.cells[r.cells.length - 1].span };
+  }
+  function rebuildTable(canvas, wrap, b, row, col) {
+    var holder = document.createElement('div');
+    holder.innerHTML = tableHtml(b, '', true);
+    var next = holder.firstElementChild;
+    canvas.replaceChild(next, wrap);
+    var table = next.querySelector('table');
+    var tr = table.rows[Math.max(0, Math.min(row, table.rows.length - 1))];
+    if (tr) {
+      var at = cellCovering({ cells: Array.prototype.map.call(tr.cells, function (c) {
+        return { span: Math.max(1, c.colSpan || 1) };
+      }) }, col).index;
+      caretInCell(tr.cells[Math.max(0, at)]);
+    }
+    return next;
+  }
+  function caretInCell(cell) {
+    if (!cell) return;
+    cell.focus();
+    var range = document.createRange();
+    range.selectNodeContents(cell);
+    range.collapse(false);
+    select(range);
+  }
+  /* A new table: a heading row and one more, two columns, in the script
+     of the line it is put after. An empty line is replaced; a line with
+     words keeps them and the table goes under it. */
+  function insertTable(canvas) {
+    var block = caretBlock(canvas) || canvas.lastElementChild;
+    var language = block ? blockState(block).language : '';
+    var b = { kind: 'table', language: language, space: '',
+              rows: [{ head: true, cells: emptyCells(2) }, { head: false, cells: emptyCells(2) }] };
+    var holder = document.createElement('div');
+    holder.innerHTML = tableHtml(b, '', true);
+    var node = holder.firstElementChild;
+    var blank = block && blockState(block).kind === 'p' && !block.textContent.trim();
+    if (blank) canvas.replaceChild(node, block);
+    else if (block) canvas.insertBefore(node, block.nextSibling);
+    else canvas.appendChild(node);
+    lineAfter(node);
+    caretInCell(node.querySelector('th,td'));
+    return 'done';
+  }
+  /* One press of the table bar. Answers the way every press here does:
+     done, or a reason. */
+  function tableAction(canvas, action) {
+    var cell = caretCell(canvas);
+    if (!cell) return 'not-in-table';
+    var wrap = cell.closest('.table-wrap');
+    var place = cellPlace(cell);
+    var b = tableModel(wrap);
+    var rows = b.rows;
+    var width = rowWidth(rows[0]);
+    if (action === 'delete') {
+      var line = makeBlock({ kind: 'p', language: b.language || '', align: '' }, null);
+      canvas.replaceChild(line, wrap);
+      putCaret(line, 0);
+      return 'table-deleted';
+    }
+    if (action === 'row+') {
+      rows.splice(place.row + 1, 0, { head: false, cells: emptyCells(width) });
+      rebuildTable(canvas, wrap, b, place.row + 1, place.col);
+      return 'done';
+    }
+    if (action === 'row-') {
+      if (rows.length < 2) return 'table-last-row';
+      rows.splice(place.row, 1);
+      rebuildTable(canvas, wrap, b, Math.min(place.row, rows.length - 1), place.col);
+      return 'done';
+    }
+    if (action === 'col+') {
+      rows.forEach(function (r) {
+        var hit = cellCovering(r, place.col);
+        var c = r.cells[hit.index];
+        if (hit.start + c.span - 1 > place.col) c.span += 1;
+        else r.cells.splice(hit.index + 1, 0, { text: '', span: 1 });
+      });
+      rebuildTable(canvas, wrap, b, place.row, place.col + 1);
+      return 'done';
+    }
+    if (action === 'col-') {
+      if (width < 2) return 'table-last-column';
+      rows.forEach(function (r) {
+        var hit = cellCovering(r, place.col);
+        if (r.cells[hit.index].span > 1) r.cells[hit.index].span -= 1;
+        else r.cells.splice(hit.index, 1);
+      });
+      rebuildTable(canvas, wrap, b, place.row, Math.max(0, place.col - 1));
+      return 'done';
+    }
+    if (action === 'head') {
+      rows[0].head = !rows[0].head;
+      /* Only the top row can be a heading row; the file says nothing
+         else, so any other is turned back to an ordinary row. */
+      for (var i = 1; i < rows.length; i += 1) if (!rows[0].head) rows[i].head = false;
+      rebuildTable(canvas, wrap, b, place.row, place.col);
+      return 'done';
+    }
+    return '';
   }
 
   /* Indent steps, where every other control on this bar sets or
@@ -2074,8 +2239,13 @@
                there is nothing left to ask. */
             var losing = group.field === 'kind' && menu.value === 'rule' &&
               !!(caretBlock(canvas) || { textContent: '' }).textContent.trim();
-            setBlockField(canvas, group.field, menu.value, true);
-            say(losing ? 'words-replaced' : 'done');
+            if (group.field === 'kind' && menu.value === 'table') {
+              restoreSelection(canvas);
+              say(insertTable(canvas));
+            } else {
+              var answer = setBlockField(canvas, group.field, menu.value, true);
+              say(answer || (losing ? 'words-replaced' : 'done'));
+            }
           }
           changed();
           refresh();
@@ -2105,7 +2275,7 @@
           settleHistory();
           if (item.step) say(stepIndent(canvas, item.step));
           else if (group.inline) say(markSelection(canvas, item.value));
-          else { setBlockField(canvas, item.field || group.field, item.value); say('done'); }
+          else { say(setBlockField(canvas, item.field || group.field, item.value) || 'done'); }
           changed();
           refresh();
         });
@@ -2123,6 +2293,39 @@
       rail.appendChild(box);
     });
     bar.appendChild(rail);
+
+    /* The table bar: shown only while the caret is in a cell, as a row of
+       its own under the rail — the rail itself is full. mousedown, as
+       the rail's buttons, so the cell keeps the caret. */
+    var tableBar = el('div', 'writing-table-tools');
+    tableBar.hidden = true;
+    var tableLabel = el('span', 'writing-group-label');
+    tableLabel.textContent = 'Table';
+    tableBar.appendChild(tableLabel);
+    var headButton = null;
+    [['row+', '+ Row', 'Add a row under this one'],
+     ['row-', '− Row', 'Remove this row'],
+     ['col+', '+ Column', 'Add a column after this one'],
+     ['col-', '− Column', 'Remove this column'],
+     ['head', 'Heading row', 'Make the top row a heading row, or an ordinary one again'],
+     ['delete', 'Delete table', 'Take the whole table out — Undo brings it back']].forEach(function (item) {
+      var button = el('button', 'writing-tool' + (item[0] === 'delete' ? ' is-delete' : ''));
+      button.type = 'button';
+      button.textContent = item[1];
+      button.title = item[2];
+      button.setAttribute('aria-label', item[2]);
+      button.setAttribute('data-table', item[0]);
+      if (item[0] === 'head') { button.setAttribute('aria-pressed', 'false'); headButton = button; }
+      button.addEventListener('mousedown', function (event) {
+        event.preventDefault();
+        settleHistory();
+        say(tableAction(canvas, item[0]));
+        changed();
+        refresh();
+      });
+      tableBar.appendChild(button);
+    });
+    bar.appendChild(tableBar);
 
     /* Why a press did nothing, in the words a reader of the bar would
        use. An empty string for `already` is deliberate: a size that was
@@ -2157,6 +2360,11 @@
       'bad-address': 'That address was not understood. Use one starting http://, https:// or mailto:.',
       'no-further-in': 'Two steps in is as far as a sub-point goes.',
       'no-further-out': 'That block is already at the margin.',
+      'table-kept': 'A table stays a table. Delete table is in the table bar, with the caret in a cell.',
+      'table-last-row': 'A table keeps at least one row. Delete table takes the whole of it.',
+      'table-last-column': 'A table keeps at least one column. Delete table takes the whole of it.',
+      'table-deleted': 'Table taken out — Undo brings it back.',
+      'not-in-table': 'Put the caret in a cell of the table first.',
       'nothing-to-undo': 'Nothing to undo.',
       'nothing-to-redo': 'Nothing to redo.'
     };
@@ -2192,6 +2400,13 @@
     function refresh() {
       var state = blockState(caretBlock(canvas));
       var marks = marksAtCaret(canvas);
+      var inCell = caretCell(canvas);
+      tableBar.hidden = !inCell;
+      bar.classList.toggle('in-table', !!inCell);
+      if (inCell) {
+        var top = inCell.closest('table').rows[0];
+        headButton.setAttribute('aria-pressed', top && top.cells[0] && top.cells[0].tagName === 'TH' ? 'true' : 'false');
+      }
       buttons.forEach(function (entry) {
         /* Indent and Outdent are steps, not states — there is no "on"
            for them to be in, and marking one pressed would say the
@@ -2269,6 +2484,29 @@
     });
 
     canvas.addEventListener('keydown', function (event) {
+      /* Enter in a cell goes to the cell below — a row is one line in the
+         file, so it can hold no break — and out under the table from the
+         last row. With or without Shift. */
+      var inCell = event.key === 'Enter' ? caretCell(canvas) : null;
+      if (inCell) {
+        event.preventDefault();
+        var place = cellPlace(inCell);
+        var table = inCell.closest('table');
+        var below = table.rows[place.row + 1];
+        if (below) {
+          var hit = cellCovering({ cells: Array.prototype.map.call(below.cells, function (c) {
+            return { span: Math.max(1, c.colSpan || 1) };
+          }) }, place.col);
+          caretInCell(below.cells[hit.index]);
+        } else {
+          var out = lineAfter(inCell.closest('.table-wrap'));
+          canvas.focus();
+          putCaret(out, 0);
+        }
+        changed();
+        refresh();
+        return;
+      }
       if (event.key === 'Enter' && !event.shiftKey) {
         if (splitBlock(canvas)) {
           event.preventDefault();
@@ -2301,10 +2539,24 @@
       }
     });
 
+    /* A phone's keyboard can send a new line with no Enter key behind it. */
+    canvas.addEventListener('beforeinput', function (event) {
+      if ((event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') &&
+          caretCell(canvas)) event.preventDefault();
+    });
+
     canvas.addEventListener('paste', function (event) {
       event.preventDefault();
       var data = event.clipboardData || window.clipboardData;
       var text = data ? data.getData('text/plain') : '';
+      /* Into a cell, as one line of plain words. */
+      if (caretCell(canvas)) {
+        settleHistory();
+        document.execCommand('insertText', false, text.replace(/\s+/g, ' ').trim());
+        changed();
+        refresh();
+        return;
+      }
       pastePlain(canvas, text, record.language);
       changed();
       refresh();
@@ -2473,7 +2725,11 @@
     var selection = window.getSelection();
     if (!selection || !selection.rangeCount) return 'nothing-picked';
     if (!canvas.contains(selection.getRangeAt(0).commonAncestorContainer)) return 'nothing-picked';
-    canvas.focus();
+    /* Inside a table the editing host is the cell, not the box; focusing
+       the box from there would throw the words picked out away. */
+    var hostCell = caretCell(canvas);
+    if (hostCell) { if (document.activeElement !== hostCell) hostCell.focus(); }
+    else canvas.focus();
 
     /* "Normal size" — take off whichever step is on, and leave the words
        at whatever the line itself is set in. */
@@ -3182,7 +3438,7 @@
       cells.forEach(function (cell) {
         cell = cell.trim();
         if (cell === '>' && out.length) { out[out.length - 1].span += 1; return; }
-        out.push({ text: cell === '>' ? '' : cell, span: 1 });
+        out.push({ text: cell === '>' ? '' : cell === '\\>' ? '>' : cell, span: 1 });
       });
       return { head: head, cells: out };
     }).filter(function (row) { return row.cells.length; });
@@ -3192,7 +3448,9 @@
      shape; if one changes, so does the other. */
   function rowLine(head, cells) {
     return cells.map(function (cell, i) {
-      return (i === 0 && head ? '|! ' : '| ') + cell.text.replace(/\|/g, '\\|') + ' ' +
+      /* A cell that is only `>` would read back as a merge; escaped. */
+      var text = cell.text === '>' ? '\\>' : cell.text.replace(/\|/g, '\\|');
+      return (i === 0 && head ? '|! ' : '| ') + text + ' ' +
         new Array(Math.max(1, cell.span)).join('|> ');
     }).join('') + '|';
   }
@@ -3212,6 +3470,13 @@
       attrs += ' lang="' + b.language + '" dir="' + SCRIPTS[b.language].dir + '"';
     }
     if (flat) attrs += ' contenteditable="false" aria-label="Table"';
+    /* In the box each CELL is its own small editing area inside the
+       shut wrapper: words are typed in place, while `caretBlock`, `tidy`
+       and Backspace still see one block that cannot be merged into the
+       line beside it. And no whitespace between the rows there, which
+       would be text nodes for a caret or an undo to land in. */
+    var editable = flat ? ' contenteditable="true"' : '';
+    if (flat) pad = '';
     var rows = b.rows || [];
     var heads = 0;
     while (heads < rows.length && rows[heads].head) heads += 1;
@@ -3219,7 +3484,7 @@
       var tag = r.head ? 'th' : 'td';
       return pad + '    <tr>' + r.cells.map(function (cell) {
         return '<' + tag + (inHead ? ' scope="col"' : '') +
-          (cell.span > 1 ? ' colspan="' + cell.span + '"' : '') + '>' +
+          (cell.span > 1 ? ' colspan="' + cell.span + '"' : '') + editable + '>' +
           inlineToHtml(cell.text) + '</' + tag + '>';
       }).join('') + '</tr>';
     }
@@ -3235,7 +3500,7 @@
       out.push(pad + '  </tbody>');
     }
     out.push(pad + '  </table>', pad + '</div>');
-    return out.join('\n');
+    return flat ? out.map(function (line) { return line.trim(); }).join('') : out.join('\n');
   }
 
   /* And back, from either shape: the box's and the page's are the same
@@ -3251,7 +3516,15 @@
     });
     var lines = Array.prototype.map.call(table.rows, function (tr) {
       var cells = Array.prototype.map.call(tr.cells, function (cell) {
-        return { text: inlineToText(cell).trim().replace(/\s+/g, ' '), span: Math.max(1, cell.colSpan || 1) };
+        /* A row is one line, so a cell cannot hold a line break: one
+           typed or pasted in becomes a space rather than running two
+           words together. */
+        var copy = cell.cloneNode(true);
+        Array.prototype.slice.call(copy.querySelectorAll('br,div,p')).forEach(function (node) {
+          node.parentNode.insertBefore(document.createTextNode(' '), node);
+          if (node.tagName === 'BR') node.parentNode.removeChild(node);
+        });
+        return { text: inlineToText(copy).trim().replace(/\s+/g, ' '), span: Math.max(1, cell.colSpan || 1) };
       });
       var head = tr.cells.length > 0 && Array.prototype.every.call(tr.cells, function (cell) {
         return cell.tagName === 'TH';

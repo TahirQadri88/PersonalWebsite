@@ -149,7 +149,7 @@ Holds the faces and their coverage, Urdu and Arabic setting, justification and l
 - Urdu and Arabic are never tracked, and an outside design skill is what made it a guard
 - Quranic text is set in DigitalKhatt IndoPak, and the Madina component lost to it
 
-## [The editor](lessons/editor.md) — 97 lessons
+## [The editor](lessons/editor.md) — 98 lessons
 
 - A block's script may not disagree with the words in it, and "nobody chose this" is not the same as "Enter made this"
 - tidy runs on every keystroke, so it has to carry the caret
@@ -248,6 +248,7 @@ Holds the faces and their coverage, Urdu and Arabic setting, justification and l
 - A table is one block, a row to a line
 - A picture is a block, its bytes wait in memory, and its size is read back off the page
 - The Mark menu writes every inline mark the site can show
+- A table is made and changed in the box, through the file's own model
 
 ## [Navigation and search](lessons/navigation-and-search.md) — 43 lessons
 

@@ -1560,3 +1560,35 @@ opening tag, so the element in the box is exactly the one in the page and
   hand.
 - "Citation, one line" did not fit the phone's menu (100px of 92); it is
   "Short citation". The guard that measures every menu value caught it.
+
+### A table is made and changed in the box, through the file's own model
+
+December 2026. A table could only reach a post through a Word file, and in
+the box it was held shut. Now:
+
+- **Style → Table** inserts a heading row and one more, two columns, in the
+  script of the line it goes after. It never turns a line's words into a
+  table: an empty line is replaced, a line with words keeps them.
+- **The cells take typing.** The wrapper stays `contenteditable="false"`
+  and each `th`/`td` is `contenteditable="true"`, so `caretBlock`, `tidy`
+  and Backspace still see one block that cannot be merged into the line
+  beside it. Rows are joined with nothing between them in the box: the
+  indentation the page carries became whitespace text nodes inside the
+  table, somewhere for a caret or an undo to land that is not a cell.
+- **The shape changes only through the table bar** (`tableAction`), which
+  shows while the caret is in a cell: read the table as the file would
+  (`tableModel`, ragged rows padded to the widest), change that, build it
+  again. Never by moving cells about in the DOM.
+- **A row is one line in the file**, so a cell holds no line break: Enter
+  goes to the cell below (and out under the table from the last row), a
+  phone's `insertParagraph` is refused, a paste becomes one line, and a
+  `<br>` that gets in anyway is read as a space.
+- **Inside a cell the editing host is the cell.** `markSelection` used to
+  focus the box, which would throw the words picked out away; it focuses
+  the cell there.
+- A cell that is only `>` would read back as a merge; it is written `\>`.
+- **On a phone the bar does not wrap**, so the table bar joined it and
+  pushed the page to 669px of 390. While the caret is in a cell the bar
+  may wrap and the table bar takes a line of its own that scrolls sideways.
+- Not offered, because the file cannot say them: a cell spanning rows, a
+  heading column, a cell's own script or colour.
