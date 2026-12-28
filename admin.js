@@ -4024,6 +4024,7 @@
       bodyToHtml(bodies[record.id], 10),
       '        </div>',
       '',
+      entry.category ? null : fatwaAttestation(record, '        '),
       /* Through the same helper the rendered pages use, so a tag takes the
          script it is actually written in. This wrote every tag lang="ur"
          dir="rtl" whatever it held, which put an English one in Nastaliq
@@ -4085,6 +4086,61 @@
      compose. */
   function isApp(entry) {
     return !!(entry && entry.record && entry.record.app);
+  }
+
+  /* The signature under a fatwa, built from its fields. Outside
+     #post-body, so it is never read back into the writing: inside it,
+     every opening would copy it into the body and every publish print it
+     twice. The labels are the Arabic the signed papers carry, on a page
+     in any language; each name and title takes the script it is written
+     in, by lang and dir only (a class like `.urdu` brings a size and an
+     alignment of its own). The meta line is in the language the ruling
+     reads in. Nothing at all when nothing is filled in. */
+  function fatwaAttestation(record, pad_) {
+    var f = fatwaFields(record.fatwa);
+    if (!f || (!f.writtenBy && !f.endorsedBy && !f.number && !f.dateHijri)) return null;
+    var e = site.escapeHtml;
+    function own(cls, text) {
+      var lang = site.scriptOf(text, record.language === 'en' ? 'en' : 'ur') || 'en';
+      return '<p class="' + cls + '" lang="' + lang + '" dir="' + site.direction(lang) + '">' + e(text) + '</p>';
+    }
+    /* The label takes the side its cell reads from, not its own: كتبه
+       over an English name sits where the name starts. */
+    function label(text) { return '<p class="fatwa-attest-label" lang="ar">' + text + '</p>'; }
+    function cellOpen(name) {
+      var lang = site.scriptOf(name, record.language === 'en' ? 'en' : 'ur') || 'en';
+      return '<div class="fatwa-attest-cell" dir="' + site.direction(lang) + '">';
+    }
+    var cells = [];
+    if (f.writtenBy) {
+      cells.push(pad_ + '  ' + cellOpen(f.writtenBy.name) + label('كتبه') +
+        own('fatwa-attest-name', f.writtenBy.name) +
+        (f.writtenBy.title ? own('fatwa-attest-title', f.writtenBy.title) : '') +
+        (f.writtenBy.institution ? own('fatwa-attest-title', f.writtenBy.institution) : '') + '</div>');
+    }
+    if (f.endorsedBy) {
+      cells.push(pad_ + '  ' + cellOpen(f.endorsedBy[0].name) + label('الجواب صحيح') +
+        f.endorsedBy.map(function (one) {
+          return own('fatwa-attest-name', one.name) + (one.title ? own('fatwa-attest-title', one.title) : '');
+        }).join('') + '</div>');
+    }
+    var meta = [];
+    var lang = record.language === 'ar' ? 'ar' : record.language === 'ur' ? 'ur' : 'en';
+    if (f.number) {
+      meta.push({ ur: 'فتویٰ نمبر: ', ar: 'رقم الفتوى: ', en: 'Fatwa no. ' }[lang] +
+        '<span dir="ltr">' + e(f.number) + '</span>');
+    }
+    if (f.dateHijri) {
+      var dl = site.scriptOf(f.dateHijri, 'ar') || 'en';
+      meta.push('<span lang="' + dl + '" dir="' + site.direction(dl) + '">' + e(f.dateHijri) + '</span>');
+    }
+    if (meta.length) {
+      cells.push(pad_ + '  <p class="fatwa-attest-meta" lang="' + lang + '" dir="' + site.direction(lang) + '">' +
+        meta.join(' · ') + '</p>');
+    }
+    var aria = { ur: 'دستخط', ar: 'التوقيع', en: 'Signed' }[lang];
+    return [pad_ + '<section class="fatwa-attest" aria-label="' + aria + '" dir="' + site.direction(lang) + '">']
+      .concat(cells, [pad_ + '</section>']).join('\n');
   }
 
   /* Who stands behind the app: the body presenting it, the person who
@@ -6597,6 +6653,34 @@
       /* A ruling written here still has its signed PDF to keep: it goes on
          to the Files field below rather than stopping at the writing. */
       if (entry.category) return finish();
+
+      /* Its signature, as fields — printed under the writing as a block
+         of its own. Only here, on a ruling with a page: a ruling that is
+         only a PDF has a page that would ignore them. The empty shape is
+         made for the form; `fatwaFields` keeps none of it until something
+         is typed. */
+      if (!record.fatwa) record.fatwa = {};
+      var fatwa = record.fatwa;
+      if (!fatwa.writtenBy) fatwa.writtenBy = {};
+      if (!fatwa.endorsedBy) fatwa.endorsedBy = [];
+      bound(fields, fatwa, 'number', 'Fatwa number', 'as on the signed paper, e.g. TF-2034');
+      bound(fields, fatwa, 'dateHijri', 'Hijri date', 'typed as on the signed paper — never worked out, since the moon decides it');
+      var writer = field('Written by', 'كتبه — name, what they hold, and where');
+      var writerBox = el('div', 'admin-files');
+      var writerLine = el('div', 'admin-file');
+      writerLine.appendChild(lineInput(fatwa.writtenBy, 'name', '', 'Name of the one who wrote it'));
+      writerLine.appendChild(lineInput(fatwa.writtenBy, 'title', '', 'What they hold'));
+      writerLine.appendChild(lineInput(fatwa.writtenBy, 'institution', '', 'Institution'));
+      writerBox.appendChild(writerLine);
+      writer.appendChild(writer.group(writerBox));
+      fields.appendChild(writer);
+      repeatable(fields, 'Endorsed by', 'الجواب صحيح — a name, then what they hold',
+        fatwa.endorsedBy, '+ Add a name',
+        function (line, one) {
+          line.appendChild(lineInput(one, 'name', '', 'Name'));
+          line.appendChild(lineInput(one, 'title', '', 'What they hold'));
+        },
+        function () { return { name: '', title: '' }; });
     }
 
     /* A fatwa written here. A ruling is a record of its signed PDF until
@@ -7673,6 +7757,12 @@
        until the next regeneration. */
     if (record.seeAlso) out.seeAlso = String(record.seeAlso);
     if (record.app) out.app = plainValue(record.app);
+    /* A fatwa's signature: who wrote it, who endorsed it, its number and
+       its Hijri date. Only what has words in it is kept, so opening a
+       ruling's row — which makes the empty shape for the form — changes
+       nothing in the file. */
+    var signed = fatwaFields(record.fatwa);
+    if (signed) out.fatwa = signed;
     if (record.files && record.files.length) {
       out.files = record.files.map(function (file) {
         var f = { label: String(file.label || 'Open'), url: String(file.url) };
@@ -7683,6 +7773,28 @@
     return out;
   }
 
+  function fatwaFields(f) {
+    if (!f || typeof f !== 'object') return null;
+    var clean = function (v) { return String(v == null ? '' : v).trim(); };
+    var out = {};
+    if (clean(f.number)) out.number = clean(f.number);
+    if (clean(f.dateHijri)) out.dateHijri = clean(f.dateHijri);
+    var by = f.writtenBy || {};
+    if (clean(by.name)) {
+      out.writtenBy = { name: clean(by.name) };
+      if (clean(by.title)) out.writtenBy.title = clean(by.title);
+      if (clean(by.institution)) out.writtenBy.institution = clean(by.institution);
+    }
+    var endorsed = (f.endorsedBy || []).filter(function (one) { return one && clean(one.name); })
+      .map(function (one) {
+        var e = { name: clean(one.name) };
+        if (clean(one.title)) e.title = clean(one.title);
+        return e;
+      });
+    if (endorsed.length) out.endorsedBy = endorsed;
+    return Object.keys(out).length ? out : null;
+  }
+
   function writeRecord(record, indent) {
     var pad = ' '.repeat(indent);
     var fields = recordFields(record);
@@ -7690,7 +7802,7 @@
       var value = fields[key];
       if (key === 'files') return pad + writeFiles(value, indent);
       if (key === 'tags') return pad + 'tags: [' + value.map(str).join(', ') + ']';
-      if (key === 'background' || key === 'backgroundUr' || key === 'app') {
+      if (key === 'background' || key === 'backgroundUr' || key === 'app' || key === 'fatwa') {
         return pad + key + ': ' + writeValue(value, indent);
       }
       return pad + key + ': ' + str(value);

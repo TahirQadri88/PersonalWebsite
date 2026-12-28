@@ -2202,6 +2202,109 @@ console.log('\ntables');
   await press('delete');
 }
 
+/* ---- a fatwa's signature, as fields --------------------------------
+
+   کتبہ, الجواب صحيح, the number and the Hijri date, typed into fields on a
+   ruling that has a page, and printed as a block of their own under the
+   writing — OUTSIDE #post-body, so it is never read back into the words
+   and printed twice. A ruling that is only a PDF gets no such fields: its
+   page would ignore them. */
+console.log('\na fatwa\'s signature');
+{
+  const RULING = 'insurance-fidelity-liability-travel';
+  /* A field's label holds its hint after a dash, so it is found by how
+     it begins. */
+  const labelled = (r, label) => r.locator('.admin-field').filter({
+    has: page.locator('label', { hasText: new RegExp('^\\s*' + label + '(\\s+—|\\s*$)') }) });
+  const pdfOnly = page.locator('.admin-row').filter({ hasText: 'zakat-tax-credit' }).first();
+  await pdfOnly.locator('summary').click();
+  await page.waitForTimeout(300);
+  t('a ruling that is only a PDF offers no signature fields',
+    await labelled(pdfOnly, 'Fatwa number').count() === 0);
+  await pdfOnly.locator('summary').click();
+
+  const ruling = page.locator('.admin-row').filter({ hasText: RULING }).first();
+  await ruling.locator('summary').click();
+  await ruling.locator('.writing-canvas').waitFor();
+  await page.waitForTimeout(400);
+  t('a ruling with a page offers Fatwa number, Hijri date, Written by and Endorsed by',
+    await labelled(ruling, 'Fatwa number').count() === 1 &&
+    await labelled(ruling, 'Hijri date').count() === 1 &&
+    await labelled(ruling, 'Written by').count() === 1 &&
+    await labelled(ruling, 'Endorsed by').count() === 1);
+
+  const inputAfter = (label) => labelled(ruling, label).locator('input').first();
+  await inputAfter('Fatwa number').fill('TF-9999');
+  await inputAfter('Hijri date').fill('1 Rajab 1448 AH');
+  await ruling.getByRole('textbox', { name: 'Name of the one who wrote it' }).fill('Test Writer');
+  await labelled(ruling, 'Endorsed by')
+    .getByRole('button', { name: '+ Add a name' }).click();
+  await page.waitForTimeout(120);
+  await labelled(ruling, 'Endorsed by')
+    .getByRole('textbox', { name: 'Name', exact: true }).last().fill('المفتى الشاهد');
+  await page.waitForTimeout(200);
+
+  await page.click('#export');
+  await exported(page);
+  const out = await page.evaluate((name) => {
+    const find = (path) => {
+      const section = [...document.querySelectorAll('#out-pages section')]
+        .find((x) => x.querySelector('h3') && x.querySelector('h3').textContent.trim() === path);
+      return section ? section.querySelector('textarea').value : '';
+    };
+    return { page: find('posts/' + name + '.html'), record: find('records/' + name + '.json'),
+             content: document.getElementById('out-content').value };
+  }, RULING);
+  const block = (out.page.match(/<section class="fatwa-attest"[\s\S]*?<\/section>/) || [''])[0];
+  t('  …the page carries the signature, with both names and the number',
+    /Test Writer/.test(block) && /المفتى الشاهد/.test(block) && /TF-9999/.test(block) &&
+    /1 Rajab 1448 AH/.test(block), block || String(out.page.length));
+  {
+    const bodyStart = out.page.indexOf('id="post-body"');
+    const bodyEnd = out.page.indexOf('</div>', out.page.lastIndexOf('</p>', out.page.indexOf('<section class="fatwa-attest"')));
+    const at = out.page.indexOf('<section class="fatwa-attest"');
+    t('  …after the writing, not inside it',
+      bodyStart > 0 && at > bodyStart && at > bodyEnd && bodyEnd > 0,
+      JSON.stringify({ bodyStart, bodyEnd, at }));
+  }
+  t('  …and the record keeps it as fields, in content.js too and not as [object Object]',
+    /"fatwa"/.test(out.record) && /"TF-9999"/.test(out.record) &&
+    /fatwa: \{/.test(out.content) && !/\[object Object\]/.test(out.content),
+    out.record.slice(0, 400));
+  await page.evaluate(() => document.getElementById('export-dialog').close());
+  await page.waitForTimeout(150);
+
+  /* Emptied again: no block, no field — the page goes back to exactly
+     what is committed, which the comparison with the repository needs. */
+  await inputAfter('Fatwa number').fill('');
+  await inputAfter('Hijri date').fill('');
+  await ruling.getByRole('textbox', { name: 'Name of the one who wrote it' }).fill('');
+  await labelled(ruling, 'Endorsed by')
+    .getByRole('textbox', { name: 'Name', exact: true }).last().fill('');
+  await page.waitForTimeout(200);
+  await page.click('#export');
+  await exported(page);
+  const after = await page.evaluate((name) => {
+    const find = (path) => {
+      const section = [...document.querySelectorAll('#out-pages section')]
+        .find((x) => x.querySelector('h3') && x.querySelector('h3').textContent.trim() === path);
+      return section ? section.querySelector('textarea').value : null;
+    };
+    return { page: find('posts/' + name + '.html'), record: find('records/' + name + '.json') };
+  }, RULING);
+  t('  …emptied, the block and the field are gone again',
+    (after.page === null || !/fatwa-attest/.test(after.page)) &&
+    (after.record === null || !/"fatwa"/.test(after.record)), JSON.stringify(after).slice(0, 300));
+  await page.evaluate(() => document.getElementById('export-dialog').close());
+  await page.waitForTimeout(150);
+  await ruling.locator('summary').click();
+  await page.waitForTimeout(200);
+  /* The post the groups after this one work on is open again. */
+  const back = page.locator('.admin-row').filter({ hasText: POST }).first();
+  if (!(await back.evaluate((el) => el.open))) await back.locator('summary').click();
+  await page.waitForTimeout(300);
+}
+
 /* ---- the Site & About panel -----------------------------------------
 
    The homepage's words are in content.js now, and this is the form that

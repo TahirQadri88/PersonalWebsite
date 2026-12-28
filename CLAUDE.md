@@ -286,5 +286,6 @@ Which suite covers what, for reading a CI failure or debugging one:
 ## Outstanding
 
 The live list is **`docs/lessons/outstanding.md`**. In
-short: a fatwa still cannot be written in the editor, the attestation block is
-unbuilt, the twenty-two works carry no date.
+short: the attestation block is built as fields but has no seal yet, and the two
+insurance pages still carry their signatures as typed text; the twenty-two works
+carry no date.

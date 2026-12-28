@@ -4702,6 +4702,81 @@ footer a { color: var(--on-dark-bright); text-decoration: none; border-bottom: 1
 }
 .app-attest-title + .app-attest-name { margin-top: 16px; }
 
+/* A fatwa's signature, under the ruling: کتبہ beside الجواب صحيح, the
+   number and the Hijri date under both. Built from the ruling's fields by
+   admin.js (fatwaAttestation), outside #post-body. The same panel as an
+   app's credits — cells 1px apart on the rule colour — so a reader who
+   has met one has met the other. Each name and title carries its own
+   lang, and takes its face from that: a ruling in English can be signed
+   in Urdu. */
+.fatwa-attest {
+  display: grid;
+  gap: 1px;
+  max-width: 44em;
+  margin: 44px 0 0;
+  background: var(--line);
+  border: 1px solid var(--line);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fatwa-attest-cell { padding: 16px 20px; background: var(--card); }
+/* One cell alone, or the meta line, spans the whole width. */
+.fatwa-attest-cell:only-of-type,
+.fatwa-attest-meta { grid-column: 1 / -1; }
+.fatwa-attest-label {
+  margin: 0 0 4px;
+  font-family: var(--font-arabic);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.8;
+  letter-spacing: normal;
+  color: var(--gold);
+}
+.fatwa-attest-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.8;
+  color: var(--ink-title);
+  text-wrap: balance;
+}
+.fatwa-attest-title {
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--ink-quiet);
+}
+.fatwa-attest-title + .fatwa-attest-name { margin-top: 14px; }
+.fatwa-attest :is(.fatwa-attest-name, .fatwa-attest-title):lang(ur) {
+  font-family: var(--font-urdu-heading);
+  word-spacing: var(--space-urdu-heading);
+  font-weight: 400;
+  line-height: 2.1;
+  letter-spacing: normal;
+}
+.fatwa-attest .fatwa-attest-title:lang(ur) { font-family: var(--font-urdu); word-spacing: normal; font-size: 19px; }
+.fatwa-attest :is(.fatwa-attest-name, .fatwa-attest-title):lang(ar) {
+  font-family: var(--font-arabic);
+  font-size: 19px;
+  line-height: 1.9;
+  letter-spacing: normal;
+}
+/* A title is smaller than the name it is under, in every script. */
+.fatwa-attest .fatwa-attest-title:lang(ar) { font-size: 16px; }
+.fatwa-attest :is(.fatwa-attest-name, .fatwa-attest-title):lang(en) { font-family: var(--font-display); }
+.fatwa-attest-meta {
+  margin: 0;
+  padding: 10px 20px;
+  background: var(--card);
+  color: var(--cite);
+  font-size: 14px;
+  line-height: 2;
+}
+.fatwa-attest-meta:lang(ur) { font-family: var(--font-urdu); font-size: 18px; line-height: 2.1; }
+.fatwa-attest-meta:lang(ar) { font-family: var(--font-arabic); font-size: 16px; }
+@media (max-width: 600px) {
+  .fatwa-attest { grid-template-columns: minmax(0, 1fr); }
+}
+
 .app-about { margin: 40px 0 0; }
 .app-about p { margin: 0 0 14px; color: var(--ink-body); max-width: 43em; }
 /* 62ch of Nastaliq at 20-27px is most of a desktop; the measure a reader

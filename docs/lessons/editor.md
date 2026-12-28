@@ -1592,3 +1592,29 @@ the box it was held shut. Now:
   may wrap and the table bar takes a line of its own that scrolls sideways.
 - Not offered, because the file cannot say them: a cell spanning rows, a
   heading column, a cell's own script or colour.
+
+### A fatwa's signature is fields, printed outside the writing
+
+December 2026. کتبہ, الجواب صحیح, the number and the Hijri date are fields
+on a ruling that has a page (`record.fatwa`), never prose in the body.
+
+- **Outside `#post-body`.** `htmlToBody` reads only the body, so a block
+  inside it would be copied into the writing on every open and printed
+  twice on every publish.
+- **Only on a ruling with a page.** A PDF-only ruling's page is a work
+  page that would ignore the fields, and a field the page ignores is a
+  button that does not do what it says.
+- **The empty shape is made for the form; `fatwaFields` keeps none of it.**
+  Opening the row must not change the record's signature, or every
+  ruling opened would be sent on the next publish.
+- **`writeRecord` must name the key** beside `app`, or content.js gets
+  `fatwa: "[object Object]"`. A test reads for that string.
+- **The Hijri date is typed, never computed.** Umm al-Qura and the
+  Pakistani moon sighting can differ by a day, and a wrong date on a
+  signed ruling is worse than none.
+- **Each label takes its cell's side, not its own.** «كتبه» was `dir=rtl`
+  of its own and sat at the right edge above an English name that starts
+  at the left: seen on the render, not in any number. The cell takes the
+  direction of its first name; the label inherits it.
+- A title is smaller than the name above it in every script. The Arabic
+  title was first set at the name's 19px and read as a second name.

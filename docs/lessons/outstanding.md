@@ -52,9 +52,18 @@ and a work's page stops being purely derived. Either that invariant
 moves, or a fatwa's writing lives somewhere else. Decide it before
 writing code.
 
-### 3. The attestation block
+### 3. ~~The attestation block~~ — built, 28 December 2026; the seal is not
 
-**3. The attestation block.** کتبہ, الجواب صحیح, the muftī's name and
+**Built:** on a ruling with a page, the editor has Fatwa number, Hijri
+date, Written by (name, what they hold, institution) and Endorsed by
+(repeatable). `record.fatwa`; printed by `fatwaAttestation` in admin.js as
+`.fatwa-attest` under the writing, outside `#post-body`. **Still to do:**
+the seal as a picture field; moving the two insurance pages' typed
+signatures into the fields (one editor publish that fills the fields and
+deletes those paragraphs in the same commit); the number on the fatawa
+cards.
+
+**3. The attestation block (as first written down).** کتبہ, الجواب صحیح, the muftī's name and
 title, the institution, the reference number, the two calendar dates,
 the seal. **Fields, not prose** — the shape an app's `verifiedBy[]`
 already has, for the reason written up there: a ruling two muftis have
