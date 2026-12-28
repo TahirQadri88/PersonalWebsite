@@ -879,3 +879,10 @@
    inference. The row-gap came back out. */
 .admin-row-tools { row-gap: 28px; }
 .admin-file .text-link { margin-block: 10px; }
+
+/* The Mark menu's new entries, drawn in their own look where the
+   browser lets an <option> be styled (desktop; a phone's picker ignores
+   it, and the words alone say the same). */
+.writing-menu option.is-ink-gold { color: var(--gold); }
+.writing-menu option.is-ink-moss { color: var(--moss); }
+.writing-menu option.is-highlight { background: var(--mark-ground); }

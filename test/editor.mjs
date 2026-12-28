@@ -968,6 +968,61 @@ for (const [button, cls, label] of [['Smaller', 'text-small', 'a step smaller'],
   t('  …and Normal takes it off again', html.indexOf(cls) === -1, html);
 }
 
+/* The marks the site could always show and only the Word importer could
+   write: each one wraps exactly the words picked out, in the element the
+   published page uses, and the Mark menu reads it back — which is
+   `inlineCode` recognising it, the same reading a publish does. Plain
+   takes it off again. Counted, so a menu item that silently matched
+   nothing cannot pass as a group of zero. */
+let newMarks = 0;
+for (const [word, made] of [['Gold ink', /one <span class="ink-gold">two<\/span> three/],
+                            ['Green ink', /one <span class="ink-moss">two<\/span> three/],
+                            ['Highlight', /one <mark>two<\/mark> three/],
+                            ['Arabic phrase', /one <span class="arabic-inline" lang="ar" dir="rtl">two<\/span> three/],
+                            ['Quran ayah', /one <span class="quran-text" lang="ar" dir="rtl">two<\/span> three/],
+                            ['Citation', /one <span class="cite">two<\/span> three/],
+                            ['Short citation', /one <span class="cite cite-short">two<\/span> three/]]) {
+  await newBlock(page, 'one two three');
+  await pickOut(page, 4, 7);
+  await use(page, row, word);
+  await page.waitForTimeout(120);
+  let html = await page.evaluate(() =>
+    document.querySelector('.admin-row[open] .writing-canvas').lastElementChild.innerHTML);
+  t(word + ' wraps only the words picked out', made.test(html), html);
+  t('  …and the Mark menu reads it back', await showing(page, row, 'Mark') === word,
+    await showing(page, row, 'Mark'));
+  /* The whole line, marks and all — pickOut reaches only the first run. */
+  await page.evaluate(() => {
+    const canvas = document.querySelector('.admin-row[open] .writing-canvas');
+    const range = document.createRange();
+    range.selectNodeContents(canvas.lastElementChild);
+    const sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range); canvas.focus();
+  });
+  await page.waitForTimeout(60);
+  await use(page, row, 'Plain');
+  await page.waitForTimeout(120);
+  html = await page.evaluate(() =>
+    document.querySelector('.admin-row[open] .writing-canvas').lastElementChild.innerHTML);
+  t('  …and Plain takes it off', html === 'one two three', html);
+  newMarks++;
+}
+t('all seven new marks were tried', newMarks === 7, String(newMarks));
+
+/* The two inks are one choice, not two layers: green over gold swaps. */
+await newBlock(page, 'one two three');
+await pickOut(page, 4, 7);
+await use(page, row, 'Gold ink');
+await page.waitForTimeout(120);
+await use(page, row, 'Green ink');
+await page.waitForTimeout(120);
+{
+  const html = await page.evaluate(() =>
+    document.querySelector('.admin-row[open] .writing-canvas').lastElementChild.innerHTML);
+  t('green chosen over gold swaps the ink rather than nesting it',
+    /one <span class="ink-moss">two<\/span> three/.test(html) && html.indexOf('ink-gold') === -1, html);
+}
+
 /* ---- a control acts on what was picked out, whoever has focus now ----
 
    Reported as the Size menu not changing the size of an inline citation,

@@ -944,6 +944,19 @@
        words are in — exactly as "Normal" leads Size. */
     { field: 'mark', label: 'Mark', inline: true, menu: true, items: [
       { value: '0', text: 'Plain', title: 'Take every mark off the words picked out' },
+      /* The marks the site has always been able to show and only the Word
+         importer could write: the two inks, the highlight, an Arabic
+         phrase inside an Urdu or English line, an ayah in the Indo-Pak
+         mushaf face, and the two citations. Here rather than as buttons
+         for the reason the menu exists at all: the rail is full. Each
+         one is drawn in the menu in its own look where a select can. */
+      { value: 'r', text: 'Gold ink', title: 'Set the words picked out in the gold ink — headings inside a ruling, the Arabic it quotes', cls: 'is-ink-gold' },
+      { value: 'n', text: 'Green ink', title: 'Set the words picked out in the green ink — names', cls: 'is-ink-moss' },
+      { value: 'h', text: 'Highlight', title: 'Highlight the words picked out', cls: 'is-highlight' },
+      { value: 'A', text: 'Arabic phrase', title: 'Set the words picked out as Arabic in Naskh, inside an Urdu or English line' },
+      { value: 'Q', text: 'Quran ayah', title: 'Set the words picked out in the Indo-Pak mushaf face. Paste DigitalKhatt\u2019s Indo-Pak text: the face is built for it' },
+      { value: 'c', text: 'Citation', title: 'Set the words picked out as a citation — the source after the words it sources' },
+      { value: 'k', text: 'Short citation', title: 'A short citation that must not break across two lines, such as (البقرة:٢/ ١٨٨)' },
       { value: '^', text: 'Raised', title: 'Raise the words picked out — a reference numeral', cls: 'is-sup' },
       { value: '_', text: 'Lowered', title: 'Lower the words picked out', cls: 'is-sub' },
       { value: '~', text: 'Struck', title: 'Strike through the words picked out', cls: 'is-struck' },
@@ -2490,6 +2503,18 @@
         had += 1;
         unwrap(size);
       }
+      /* The marks of ours that removeFormat does not know: the inks, the
+         highlight, Arabic, ayah, citations — around the words, and any
+         wholly or partly inside the words picked out. */
+      var around;
+      while ((around = enclosingMark(canvas, null))) { had += 1; unwrap(around); }
+      var picked = window.getSelection().rangeCount ? window.getSelection().getRangeAt(0) : null;
+      var block0 = caretBlock(canvas);
+      if (picked && block0) {
+        Array.prototype.slice.call(block0.querySelectorAll('*')).forEach(function (node) {
+          if (WRAPPED[inlineCode(node)] && picked.intersectsNode(node)) { had += 1; unwrap(node); }
+        });
+      }
       /* `removeFormat` takes the words out of the tag and leaves the
          TAG — `marked<b></b> up heavily`. Empty, invisible, and not
          nothing: `inlineToText` would read it as a mark with no words
@@ -2577,6 +2602,51 @@
       return 'done';
     }
 
+    /* The marks that are an element of ours rather than a browser
+       command: wrapped by hand, like the sizes below. Pressing one the
+       words are already in takes it off (or says so, from the menu);
+       picking the other ink, or the other citation, swaps them rather
+       than nesting one inside the other. */
+    if (WRAPPED[code]) {
+      var current = enclosingMark(canvas, code);
+      if (current) { if (exact) return 'already'; unwrap(current); return 'done'; }
+      /* Unwrapping the rival removes the element the selection sits in,
+         which collapses it — so the words it held are picked out again. */
+      var rival = WRAPPED[code].rival && enclosingMark(canvas, WRAPPED[code].rival);
+      if (rival) {
+        var held = Array.prototype.slice.call(rival.childNodes);
+        unwrap(rival);
+        if (held.length) {
+          var again = document.createRange();
+          again.setStartBefore(held[0]);
+          again.setEndAfter(held[held.length - 1]);
+          selection.removeAllRanges();
+          selection.addRange(again);
+        }
+      }
+      if (selection.isCollapsed) return 'nothing-picked';
+      var wrapRange = selection.getRangeAt(0);
+      var wrapper = makeMark(code);
+      try {
+        wrapper.appendChild(wrapRange.extractContents());
+        wrapRange.insertNode(wrapper);
+      } catch (error) {
+        return 'could-not-wrap';
+      }
+      /* A mark of the same kind left INSIDE the new one says nothing
+         twice; it is taken out so the file holds one run, not two. */
+      Array.prototype.slice.call(wrapper.querySelectorAll('*')).forEach(function (node) {
+        if (inlineCode(node) === code) unwrap(node);
+      });
+      var host2 = caretBlock(canvas);
+      if (host2) dropEmptyMarks(host2);
+      var afterWrap = document.createRange();
+      afterWrap.selectNodeContents(wrapper);
+      selection.removeAllRanges();
+      selection.addRange(afterWrap);
+      return 'done';
+    }
+
     var className = code === 's' ? 'text-small' : 'text-large';
     var inside = enclosing(canvas, className);
     if (inside) { if (exact) return 'already'; unwrap(inside); return 'done'; }
@@ -2626,6 +2696,34 @@
     Array.prototype.slice.call(root.querySelectorAll('*')).reverse().forEach(function (node) {
       if (inlineCode(node) && !node.textContent) node.parentNode.removeChild(node);
     });
+  }
+
+  /* The marks wrapped by hand, each with the one it swaps with. Built from
+     INLINE's own opening tag, so the element the canvas holds is exactly
+     the one the page will hold and `inlineCode` reads it back. */
+  var WRAPPED = {
+    r: { rival: 'n' }, n: { rival: 'r' }, h: {}, A: {}, Q: {},
+    c: { rival: 'k' }, k: { rival: 'c' }
+  };
+  function makeMark(code) {
+    var holder = document.createElement('div');
+    holder.innerHTML = INLINE[code].open + INLINE[code].close;
+    return holder.firstChild;
+  }
+  /* The nearest element around the caret that is this mark — or, with no
+     code, any of the wrapped marks. */
+  function enclosingMark(canvas, code) {
+    var selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return null;
+    var node = selection.getRangeAt(0).commonAncestorContainer;
+    while (node && node !== canvas) {
+      if (node.nodeType === 1) {
+        var found = inlineCode(node);
+        if (code ? found === code : WRAPPED[found]) return node;
+      }
+      node = node.parentNode;
+    }
+    return null;
   }
 
   /* The same walk as `enclosing`, asking the tag rather than a class —

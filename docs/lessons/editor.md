@@ -1538,3 +1538,25 @@ is added and when a published `img` is read back — without that a rebuild woul
 on the device: a draft restored after a reload names a picture that never left the tab. EMF/WMF cannot be drawn by
 a browser; the import leaves `[picture N]` where it stood and names the file. Verified by a throwaway script (insert,
 Files…, publish capture, read back, export again: identical); `test/editor.mjs` has no picture guard yet.
+
+### The Mark menu writes every inline mark the site can show
+
+December 2026. The author stopped using the editor because what the
+assistant did by hand — gold and green ink, a highlight, an Arabic phrase
+inside an Urdu line, an ayah in the Indo-Pak face, the two citations —
+could only reach a post through the Word importer. The site had drawn all
+seven for months; the bar simply had no way to ask for them. They are in
+the Mark menu now (`WRAPPED` in admin.js), each built from INLINE's own
+opening tag, so the element in the box is exactly the one in the page and
+`inlineCode` reads it back.
+
+- The two inks, and the two citations, are one choice each: picking the
+  other swaps them. Unwrapping the old one removes the element the
+  selection sat in, which collapses the selection; the words are picked
+  out again before the new one wraps them, or the press says "pick out
+  the words first" about words that are visibly picked out.
+- Plain takes these off too: `removeFormat` knows only the browser's own
+  tags, so the marks of ours inside or around the words are unwrapped by
+  hand.
+- "Citation, one line" did not fit the phone's menu (100px of 92); it is
+  "Short citation". The guard that measures every menu value caught it.
