@@ -1009,6 +1009,27 @@ for (const [word, made] of [['Gold ink', /one <span class="ink-gold">two<\/span>
 }
 t('all seven new marks were tried', newMarks === 7, String(newMarks));
 
+/* A mark inside a mark: Plain over the whole phrase takes both. Unwrapping
+   the outer one first collapsed the selection, and the gold inside was
+   left standing while the press said done. Found in review. */
+await newBlock(page, 'one two three');
+await page.evaluate(() => {
+  const canvas = document.querySelector('.admin-row[open] .writing-canvas');
+  canvas.lastElementChild.innerHTML = '<mark>one <span class="ink-gold">two</span> three</mark>';
+  const range = document.createRange();
+  range.selectNodeContents(canvas.lastElementChild.firstChild);
+  const sel = window.getSelection();
+  sel.removeAllRanges(); sel.addRange(range); canvas.focus();
+});
+await page.waitForTimeout(60);
+await use(page, row, 'Plain');
+await page.waitForTimeout(120);
+{
+  const html = await page.evaluate(() =>
+    document.querySelector('.admin-row[open] .writing-canvas').lastElementChild.innerHTML);
+  t('Plain over a highlighted phrase takes the gold word inside it off too', html === 'one two three', html);
+}
+
 /* The two inks are one choice, not two layers: green over gold swaps. */
 await newBlock(page, 'one two three');
 await pickOut(page, 4, 7);

@@ -1293,9 +1293,11 @@
        be a heading holding a table's markup, which the file cannot say. */
     if (state.kind === 'table') {
       if (field === 'language') {
-        var model = tableModel(block);
-        model.language = value;
-        rebuildTable(canvas, block, model, 0, 0);
+        var held = caretCell(canvas);
+        var at = held ? cellPlace(held) : { row: 0, col: 0 };
+        var shape = tableModel(block);
+        shape.language = value;
+        rebuildTable(canvas, block, shape, at.row, at.col);
         return 'done';
       }
       return 'table-kept';
@@ -1469,13 +1471,16 @@
       return 'done';
     }
     if (action === 'col+') {
+      /* After the LAST column the caret's cell covers: "after this one"
+         on a merged cell means after all of it. */
+      var ref = place.col + Math.max(1, cell.colSpan || 1) - 1;
       rows.forEach(function (r) {
-        var hit = cellCovering(r, place.col);
+        var hit = cellCovering(r, ref);
         var c = r.cells[hit.index];
-        if (hit.start + c.span - 1 > place.col) c.span += 1;
+        if (hit.start + c.span - 1 > ref) c.span += 1;
         else r.cells.splice(hit.index + 1, 0, { text: '', span: 1 });
       });
-      rebuildTable(canvas, wrap, b, place.row, place.col + 1);
+      rebuildTable(canvas, wrap, b, place.row, ref + 1);
       return 'done';
     }
     if (action === 'col-') {
@@ -1908,7 +1913,9 @@
   }
 
   function pastePlain(canvas, text, prefer) {
-    var chunks = String(text || '')
+    /* The three characters the body format keeps its marks with are never
+       a paste's to supply. */
+    var chunks = String(text || '').replace(/[\u0002\u0003\u001F]/g, '')
       .split(/\n\s*\n/)
       .map(parseWhatsAppChunk)
       .filter(function (chunk) { return chunk.text; });
@@ -2552,7 +2559,8 @@
       /* Into a cell, as one line of plain words. */
       if (caretCell(canvas)) {
         settleHistory();
-        document.execCommand('insertText', false, text.replace(/\s+/g, ' ').trim());
+        document.execCommand('insertText', false,
+          text.replace(/[\u0002\u0003\u001F]/g, '').replace(/\s+/g, ' ').trim());
         changed();
         refresh();
         return;
@@ -2762,15 +2770,20 @@
       /* The marks of ours that removeFormat does not know: the inks, the
          highlight, Arabic, ayah, citations — around the words, and any
          wholly or partly inside the words picked out. */
-      var around;
-      while ((around = enclosingMark(canvas, null))) { had += 1; unwrap(around); }
+      /* The ones inside are gathered BEFORE any is unwrapped: unwrapping
+         moves the text the selection ends in and collapses it, and a
+         collapsed range intersects nothing — a gold word inside a
+         highlighted phrase stayed gold while the press said done. */
       var picked = window.getSelection().rangeCount ? window.getSelection().getRangeAt(0) : null;
       var block0 = caretBlock(canvas);
-      if (picked && block0) {
-        Array.prototype.slice.call(block0.querySelectorAll('*')).forEach(function (node) {
-          if (WRAPPED[inlineCode(node)] && picked.intersectsNode(node)) { had += 1; unwrap(node); }
-        });
-      }
+      var inner = picked && block0
+        ? Array.prototype.slice.call(block0.querySelectorAll('*')).filter(function (node) {
+            return WRAPPED[inlineCode(node)] && picked.intersectsNode(node);
+          })
+        : [];
+      var around;
+      while ((around = enclosingMark(canvas, null))) { had += 1; unwrap(around); }
+      inner.forEach(function (node) { if (node.parentNode) { had += 1; unwrap(node); } });
       /* `removeFormat` takes the words out of the tag and leaves the
          TAG — `marked<b></b> up heavily`. Empty, invisible, and not
          nothing: `inlineToText` would read it as a mark with no words
