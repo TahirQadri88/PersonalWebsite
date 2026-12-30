@@ -4409,24 +4409,6 @@
      render an image on request. */
 
   var CARD_W = 1200, CARD_H = 630;
-  /* How full a line has to be before it is worth justifying, and the bar
-     the title's size is chosen to clear. Measured, not picked: `شیئرز کی
-     شرعی` fills 59% at the size that merely fits and looked wrong
-     stretched; at the size below it fills about 95% and looks right. */
-  var CARD_FILL = 0.72;
-  /* How far one word space may be stretched before the line reads as a
-     hole rather than as justified type. Fill alone does not bound it:
-     `Technology Shapes People` put **two** words on its first line at
-     81% fill, cleared CARD_FILL comfortably, and handed the whole 19%
-     remainder to the single gap between them — **7.5 times a normal
-     space**, a bar of empty card with a word at each end.
-
-     Measured across every English card: the three that read well sit at
-     2.7, 2.8, 2.9 and 3.2; the broken one at 7.5. Four separates them
-     with room on both sides and moves none of the three. It is the
-     stretch *per gap* that matters, not the slack on the line — a line
-     of seven words can absorb what a line of two cannot. */
-  var CARD_STRETCH = 2;
 
   /* The card is set in the site's own faces, not in whichever family
      happened to be nearest. A record's title takes Aslam — the same bold
@@ -4563,14 +4545,44 @@
 
      Resolves to null rather than rejecting: a card without the seal is a
      card, and a publish must not fail over a decoration. */
-  function loadSeal() {
+  function loadImage(path) {
     return new Promise(function (resolve) {
       var image = new Image();
       image.onload = function () { resolve(image); };
       image.onerror = function () { resolve(null); };
-      image.src = 'files/images/logo-circle-512.png';
+      image.src = path;
     });
   }
+
+  /* The seal and the calligraphed name, both drawn on the card. Either
+     may come back null and the card is drawn without it. */
+  function loadSeal() {
+    return Promise.all([
+      loadImage('files/images/logo-circle-512.png'),
+      loadImage('files/images/calligraphy/name-style-1-gold.svg')
+    ]).then(function (both) {
+      return both[0] || both[1] ? { seal: both[0], name: both[1] } : null;
+    });
+  }
+
+  /* One colour poured into a picture's own shape. The seal is black on
+     transparent and the name is a single gold; neither is the colour
+     this card needs, and a canvas has no CSS mask to recolour them. */
+  function tinted(image, color, w, h) {
+    var c = document.createElement('canvas');
+    c.width = Math.round(w); c.height = Math.round(h);
+    var x = c.getContext('2d');
+    x.drawImage(image, 0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = color;
+    x.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+
+  /* The ten-fold rosette — the site's one figure of its own, the same
+     path styles.css draws on .rulings, the hero and the footer. Not a
+     second ornament: this card is the site's front door in a chat. */
+  var CARD_ROSETTE = 'M61.0 50.0L68.5 37.0L83.5 37.0L91.0 50.0L83.5 63.0L68.5 63.0ZM58.9 56.5L72.6 50.4L84.7 59.2L83.2 74.1L69.5 80.2L57.3 71.4ZM53.4 60.5L68.1 63.6L72.7 77.8L62.7 89.0L48.0 85.9L43.4 71.6ZM46.6 60.5L56.6 71.6L52.0 85.9L37.3 89.0L27.3 77.8L31.9 63.6ZM41.1 56.5L42.7 71.4L30.5 80.2L16.8 74.1L15.3 59.2L27.4 50.4ZM39.0 50.0L31.5 63.0L16.5 63.0L9.0 50.0L16.5 37.0L31.5 37.0ZM41.1 43.5L27.4 49.6L15.3 40.8L16.8 25.9L30.5 19.8L42.7 28.6ZM46.6 39.5L31.9 36.4L27.3 22.2L37.3 11.0L52.0 14.1L56.6 28.4ZM53.4 39.5L43.4 28.4L48.0 14.1L62.7 11.0L72.7 22.2L68.1 36.4ZM58.9 43.5L57.3 28.6L69.5 19.8L83.2 25.9L84.7 40.8L72.6 49.6Z';
 
   /* Greedy wrap, word by word. A space still separates words in Urdu
      and Arabic even though the letters within one join right to left,
@@ -4597,240 +4609,161 @@
     return lines;
   }
 
-  /* Everything on this card is sized for the one place it is actually
-     looked at. WhatsApp draws a preview at the width of the bubble —
-     about 265px on a phone, so roughly a fifth of the 1200 drawn here.
-     At the sizes this used to use, the title landed at 13.7px against
-     the 19px floor the site's own CSS keeps for Urdu, and the kind
-     label at 2.9px, the byline at 6 and the address at 4.4 — three
-     lines of type that could not be read at all, over a card that was
-     four fifths empty with a 236px hole through the middle of it.
-     Measured off the shipped JPG, not guessed at. */
-  function drawCard(ctx, record, categoryTitle, seal) {
-    var rtl = record.language === 'ur' || record.language === 'ar';
-    var margin = 84;
-    var x = rtl ? CARD_W - margin : margin;
-    var away = rtl ? margin : CARD_W - margin;
+  /* Wrap into exactly `count` lines of the narrowest width that still
+     gives that count, so a title breaks into lines of about the same
+     length rather than one full line and a stub. Centred lines show a
+     stub far more than justified ones did. */
+  function balancedLines(ctx, text, maxWidth, gap) {
+    var lines = wrapLines(ctx, text, maxWidth, 99, gap);
+    var count = lines.length;
+    if (count < 2) return lines;
+    var lo = maxWidth * 0.4, hi = maxWidth;
+    for (var k = 0; k < 14; k += 1) {
+      var mid = (lo + hi) / 2;
+      if (wrapLines(ctx, text, mid, 99, gap).length <= count) hi = mid; else lo = mid;
+    }
+    return wrapLines(ctx, text, hi, 99, gap);
+  }
 
-    var gradient = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
-    gradient.addColorStop(0, '#102f27');
-    gradient.addColorStop(0.68, '#17483c');
-    gradient.addColorStop(1, '#1c5346');
-    ctx.fillStyle = gradient;
+  /* The arch card, chosen by the author on 30 December 2026 from three
+     rounds of drawn designs: a cream arch on the site's deep green, the
+     title in dark ink inside it, the seal in gold beside it and the
+     calligraphed name under the title. Dark on cream is what reads at
+     the ~265px a WhatsApp bubble draws this at (a fifth of 1200), and
+     the arch is what is recognised in a chat full of photographs.
+
+     The title is centred, so it is balanced rather than justified, and
+     the size is still chosen by measuring: the largest step at which the
+     title fits the arch in four lines. The site's longest title (79
+     characters, Urdu) lands on four lines; half the titles are 33
+     characters or fewer and draw at the top of the ladder. */
+  function drawCard(ctx, record, categoryTitle, marks) {
+    var rtl = record.language === 'ur' || record.language === 'ar';
+    var seal = marks && marks.seal, name = marks && marks.name;
+    var CX = CARD_W / 2;
+
+    var ground = ctx.createRadialGradient(CX, 280, 0, CX, 280, 760);
+    ground.addColorStop(0, '#1d5a4b');
+    ground.addColorStop(0.55, '#123b31');
+    ground.addColorStop(1, '#0a241e');
+    ctx.fillStyle = ground;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-    /* The seal, low and on the side the words do not use. It replaces the
-       faint ring this drew before, which at thumbnail size was not a ring
-       — it was a smudge in the gradient. */
-    if (seal) {
-      var sealSize = 178;
+    /* The rosette in the top corner on the side the reading starts from,
+       the seal low on the other: the two corners the arch leaves bare. */
+    if (typeof Path2D === 'function') {
       ctx.save();
-      ctx.globalAlpha = 0.11;
-      ctx.drawImage(seal, rtl ? margin - 24 : CARD_W - margin - sealSize + 24,
-        CARD_H - 268, sealSize, sealSize);
+      ctx.translate(rtl ? CARD_W - 300 : -120, -80);
+      ctx.scale(4.2, 4.2);
+      ctx.strokeStyle = 'rgba(232, 200, 130, 0.25)';
+      ctx.lineWidth = 0.8;
+      ctx.lineJoin = 'round';
+      ctx.stroke(new Path2D(CARD_ROSETTE));
       ctx.restore();
     }
 
+    ctx.save();
+    ctx.translate(220, 30);
+    ctx.fillStyle = '#f6efdf';
+    ctx.beginPath();
+    ctx.moveTo(0, 600); ctx.lineTo(0, 270);
+    ctx.bezierCurveTo(0, 140, 230, 70, 380, 0);
+    ctx.bezierCurveTo(530, 70, 760, 140, 760, 270);
+    ctx.lineTo(760, 600); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#b8863a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(14, 600); ctx.lineTo(14, 274);
+    ctx.bezierCurveTo(14, 152, 236, 86, 380, 16);
+    ctx.bezierCurveTo(524, 86, 746, 152, 746, 274);
+    ctx.lineTo(746, 600);
+    ctx.stroke();
+    ctx.restore();
+
+    if (seal) {
+      ctx.drawImage(tinted(seal, '#e8c882', 130, 130),
+        rtl ? 50 : CARD_W - 180, CARD_H - 180, 130, 130);
+    }
+
     ctx.direction = rtl ? 'rtl' : 'ltr';
-    ctx.textAlign = rtl ? 'right' : 'left';
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
 
-    ctx.strokeStyle = '#b8863a';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(x, 84);
-    ctx.lineTo(rtl ? x - 58 : x + 58, 84);
-    ctx.stroke();
-
-    /* The kind, in Nastaliq. It used to be handed to DM Sans, which holds
-       no Arabic at all, so the browser drew it in whatever it happened to
-       substitute — the same fault the arrows on the site once had. */
+    /* The kind, in Nastaliq — or DM Sans for an English kind. */
     var eyebrow = site.recordKind(record) || categoryTitle || 'Scholarly Works and Research';
-    ctx.fillStyle = '#e8c882';
-    ctx.font = cardLabelFont(eyebrow, 34);
-    ctx.fillText(eyebrow, x, 140);
+    ctx.fillStyle = '#8b2e1f';
+    ctx.font = cardLabelFont(eyebrow, CARD_ARABIC.test(eyebrow) ? 38 : 30);
+    ctx.fillText(eyebrow, CX, 196);
 
-    /* Take the largest size the title actually fits at, rather than
-       guessing from how many characters it has — a character count says
-       nothing useful across three scripts, and it was picking a size that
-       then had to be ellipsized or that ran up into the eyebrow. Measure
-       at each step down and stop at the first that fits the band in three
-       lines or fewer. */
-    var TOP = 206, BOTTOM = 462;
-    var maxWidth = CARD_W - margin * 2 - 120;
-    var sizes = [106, 92, 80, 70, 62];
-    var titlePx, titleGap, lines, lead, i;
-    for (i = 0; i < sizes.length; i += 1) {
+    var TOP = 214, BOTTOM = 496;
+    var maxWidth = 640;
+    var sizes = [104, 96, 88, 80, 72, 66, 60, 54];
+    var titlePx, titleGap, lines, lead;
+    for (var i = 0; i < sizes.length; i += 1) {
       titlePx = sizes[i];
       titleGap = record.language === 'ur' ? titlePx * 0.22 : 0;
       ctx.font = cardTitleFont(record.language, titlePx);
-      lines = wrapLines(ctx, record.title, maxWidth, 99, titleGap);
-      lead = titlePx * (record.language === 'ur' ? 1.28 : 1.16);
-      if (lines.length <= 3 && (lines.length - 1) * lead + titlePx <= BOTTOM - TOP) break;
+      lines = balancedLines(ctx, record.title, maxWidth, titleGap);
+      lead = titlePx * (record.language === 'ur' ? 1.34 : record.language === 'ar' ? 1.4 : 1.14);
+      if (lines.length <= 4 && (lines.length - 1) * lead + titlePx * 1.15 <= BOTTOM - TOP) break;
     }
-    /* Then step down until the lines are actually full. The largest size
-       that merely *fits* is not the same as the size that reads well: at
-       106px `شیئرز کی شرعی` fills 59% of the measure, because the next
-       word `اسکریننگ` is long and will not go, and `اسبابِ سبعہ کی` fills
-       70% for the same reason. Justifying either at that size opens holes
-       far worse than the short line — so the fix is the size, the way it
-       was for the in-prose headings. A line comes up short because the
-       type is too big for the measure, not because the break is in the
-       wrong place.
+    /* Nothing fitted even at the smallest step: let wrapLines cut it,
+       which is the one case an ellipsis is right. */
+    if (i === sizes.length && lines.length > 4) lines = wrapLines(ctx, record.title, maxWidth, 4, titleGap);
 
-       The test is every line but the last: each must fill CARD_FILL on its
-       own, before any justification. A title that comes back on one line
-       passes with nothing to check, which is how `اسبابِ سبعہ کی تفصیل`
-       lands on one line at 92px. `شیئرز…` needs 80px, where its first line
-       takes four words instead of three.
-
-       Type this small was once the fault this card had — 80px arrives as
-       17.6px in a WhatsApp bubble, under the 19px the rest of the site
-       keeps for Urdu. That is a deliberate trade, made after seeing the
-       three drawn side by side: a full line at 17.6px reads better here
-       than a 59% line at 23.3px. If it ever looks too small, this loop is
-       what to bound — not the justification below it. */
-    var best = null;
-    for (var j = i; j < sizes.length; j += 1) {
-      var px = sizes[j];
-      var gap = record.language === 'ur' ? px * 0.22 : 0;
-      ctx.font = cardTitleFont(record.language, px);
-      var tryLines = wrapLines(ctx, record.title, maxWidth, 99, gap);
-      var full = true;
-      var stretch = 0;
-      tryLines.forEach(function (line, n) {
-        if (n === tryLines.length - 1) return;
-        var words = String(line).split(' ').filter(Boolean);
-        var ink = 0;
-        words.forEach(function (word) { ink += ctx.measureText(word).width; });
-        if (ink < maxWidth * CARD_FILL) full = false;
-        /* The hole test beside the fill test. The space to measure against
-           is the one the line will actually be set with: for Urdu that is
-           `gap`, since Aslam's own space is a single pixel and fillSpaced
-           puts `--space-urdu-heading` back by hand. */
-        if (words.length > 1) {
-          var space = gap || ctx.measureText(' ').width;
-          var each = space > 0 ? (maxWidth - ink) / (words.length - 1) / space : 0;
-          if (each > stretch) stretch = each;
-          if (each > CARD_STRETCH) full = false;
-        }
-      });
-      var here = { px: px, gap: gap, lines: tryLines, stretch: stretch,
-                   lead: px * (record.language === 'ur' ? 1.28 : 1.16) };
-      if (full) { best = here; break; }
-      /* Nothing has passed yet, so remember the least bad. Keeping the
-         *largest* fitting size instead was the old fallback and it is
-         what made this test dangerous to tighten: a stricter bar meant
-         more titles fell through to it, and the largest size is the one
-         that opens the widest holes. `ھیلو وین کا تہوار اور مسلمان` sat
-         on one line until the bar was added, then jumped to two stretched
-         ones — not because the bar was wrong but because failing it threw
-         the title back to the top of the ladder.
-
-         Strictly better: the first size to pass outright still wins, and
-         a title that passes nowhere now takes the size whose worst gap is
-         smallest rather than the size that merely fits first. */
-      if (!best || stretch < best.stretch) best = here;
-    }
-    if (best) {
-      titlePx = best.px; titleGap = best.gap; lines = best.lines; lead = best.lead;
-    }
-    /* Nothing fitted even at the smallest step: take that step and let
-       wrapLines cut it, which is the one case an ellipsis is right. */
-    if (i === sizes.length) {
-      titlePx = sizes[sizes.length - 1];
-      titleGap = record.language === 'ur' ? titlePx * 0.22 : 0;
-      ctx.font = cardTitleFont(record.language, titlePx);
-      lines = wrapLines(ctx, record.title, maxWidth, 3, titleGap);
-      lead = titlePx * (record.language === 'ur' ? 1.28 : 1.16);
-    }
-
-    ctx.fillStyle = '#faf8f2';
-    /* Centred in the band between the eyebrow and the footer rule, so a
-       one-line title no longer leaves a third of the card empty under it
-       and the block sits where the eye lands rather than up in a corner. */
-    var middle = (TOP + BOTTOM) / 2;
-    var startY = middle - ((lines.length - 1) * lead) / 2 + titlePx * 0.3;
-    /* Justified, the way the prose on a work's own page is set. A canvas
-       has no text-align, so the leftover width has to be handed out by
-       hand: every line but the last takes the gap that makes it exactly
-       maxWidth, and the last stays as it is, which is what leaves the
-       tail of a title short and is correct.
-
-       A one-word line cannot be justified — there is nowhere to put the
-       space — and an Arabic or English title arrives here with titleGap
-       at 0, because Amiri and Gentium have a usable space of their own
-       and fillSpaced draws those lines whole. A justified line has to
-       take the word-by-word path whatever the script, since the gap
-       computed here replaces the natural space rather than widening it. */
+    ctx.fillStyle = '#132019';
+    /* Centred by the ink, not the baselines: a line's letters rise about
+       0.8 of the size above its baseline and fall 0.35 below it (Aslam's
+       ے and the Nastaliq-shaped tails go deeper than Latin descenders).
+       Centring the baselines put a three-line title's last line on top
+       of the name under it. */
+    var block = (lines.length - 1) * lead + titlePx * 1.15;
+    var startY = (TOP + BOTTOM) / 2 - block / 2 + titlePx * 0.8;
     lines.forEach(function (line, n) {
-      var gap = titleGap;
-      var words = String(line).split(' ').filter(Boolean);
-      if (n < lines.length - 1 && words.length > 1) {
-        var ink = 0;
-        words.forEach(function (word) { ink += ctx.measureText(word).width; });
-        var spread = (maxWidth - ink) / (words.length - 1);
-        /* The same bar the size step uses, and deliberately the same
-           number: that step picks a size where every line but the last
-           clears CARD_FILL, so this one fires on the size it chose. It is
-           still checked here, because a title that never clears the bar at
-           any size keeps its largest size and must not then be stretched
-           into holes. */
-        var space = titleGap || ctx.measureText(' ').width;
-        if (spread > 0 && ink >= maxWidth * CARD_FILL &&
-            !(space > 0 && spread > space * CARD_STRETCH)) gap = spread;
-      }
-      fillSpaced(ctx, line, x, startY + n * lead, gap, rtl);
+      var y = startY + n * lead;
+      if (!titleGap) { ctx.fillText(line, CX, y); return; }
+      /* Word by word for Aslam's one-pixel space, from the line's own
+         right edge so the whole line is still centred. */
+      var w = spacedWidth(ctx, line, titleGap);
+      ctx.save();
+      ctx.textAlign = rtl ? 'right' : 'left';
+      fillSpaced(ctx, line, rtl ? CX + w / 2 : CX - w / 2, y, titleGap, rtl);
+      ctx.restore();
     });
 
-    ctx.strokeStyle = 'rgba(232, 200, 130, 0.26)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(margin, CARD_H - 112);
-    ctx.lineTo(CARD_W - margin, CARD_H - 112);
-    ctx.stroke();
-
-    /* One line, not two, and each half on its own edge. Two stacked lines
-       of small type came out as one grey band at the size this is seen. */
-    var byline = rtl
-      ? (model.site && model.site.nameUr) || (model.site && model.site.name) || ''
-      : (model.site && model.site.name) || '';
-    ctx.fillStyle = '#faf8f2';
-    /* Aslam for the name in Arabic script, whichever script the record
-       itself is in — it is Naskh, and at the size a phone shrinks this to
-       Naskh still has its counters where Nastaliq has closed up. The
-       label face is right for the one word above the title; it is not
-       right for a whole name along the foot. */
-    if (CARD_ARABIC.test(byline)) {
-      ctx.font = cardTitleFont('ur', 36);
-      fillSpaced(ctx, byline, x, CARD_H - 52, 36 * 0.22, rtl);
+    /* The calligraphed name in the darker gold, the one that reads on a
+       light ground (--gold-on-light). The bright gold it is drawn in is
+       for dark grounds and all but vanishes on cream. */
+    if (name) {
+      var nw = 280, nh = nw * 405 / 1601;
+      ctx.drawImage(tinted(name, '#86601f', nw, nh), CX - nw / 2, CARD_H - 50 - nh, nw, nh);
     } else {
-      /* The patch behind DM Sans, exactly as --font-ui names it: this
-         byline is the author's name, and DM Sans has no ḥ, Ṭ or ʿ. A
-         canvas bakes in what it draws, so a fallback here is permanent
-         in the PNG — unlike a page, which a later stylesheet fixes. */
-      ctx.font = '700 34px "DM Sans", "Latin marks sans"';
-      ctx.fillText(byline, x, CARD_H - 52);
+      var byline = (model.site && model.site.nameUr) || (model.site && model.site.name) || '';
+      ctx.fillStyle = '#86601f';
+      if (CARD_ARABIC.test(byline)) {
+        ctx.font = cardTitleFont('ur', 32);
+        var bw = spacedWidth(ctx, byline, 32 * 0.22);
+        ctx.save();
+        ctx.textAlign = 'right';
+        fillSpaced(ctx, byline, CX + bw / 2, CARD_H - 64, 32 * 0.22, true);
+        ctx.restore();
+      } else {
+        ctx.font = '700 28px "DM Sans", "Latin marks sans"';
+        ctx.fillText(byline, CX, CARD_H - 64);
+      }
     }
-
-    ctx.save();
-    ctx.direction = 'ltr';
-    ctx.textAlign = rtl ? 'left' : 'right';
-    ctx.fillStyle = 'rgba(250, 248, 242, 0.62)';
-    ctx.font = '700 25px "DM Sans"';
-    ctx.fillText('tahirqadri.com.pk', away, CARD_H - 56);
-    ctx.restore();
   }
 
   /* base64 text, not raw bytes — the same shape every other file in the
      commit already has, so both publish paths (a token straight to
      GitHub, or the Worker behind admin.tahirqadri.com.pk) send this one
      JSON-serializable thing rather than two different ones. */
-  function cardBlob(record, categoryTitle, seal) {
+  function cardBlob(record, categoryTitle, marks) {
     var canvas = document.createElement('canvas');
     canvas.width = CARD_W;
     canvas.height = CARD_H;
-    drawCard(canvas.getContext('2d'), record, categoryTitle, seal);
+    drawCard(canvas.getContext('2d'), record, categoryTitle, marks);
     /* JPEG, not PNG — the card is a gradient and a few lines of type,
        nothing PNG's lossless compression suits, and the difference is
        an order of magnitude smaller for a picture nobody zooms into. */

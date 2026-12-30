@@ -2588,11 +2588,13 @@ console.log('\na card with a hole in its title');
       const W = img.width;
       const ink = new Array(W).fill(false);
       for (let yy = 0; yy < BOT - TOP; yy += 1) {
-        for (let xx = 0; xx < W; xx += 1) {
+        /* Inside the arch only (x 250–950): outside it the ground is the
+           deep green, which is as dark as the ink. */
+        for (let xx = 250; xx < 950; xx += 1) {
           const i = (yy * W + xx) * 4;
-          /* Near-white on dark green. The seal watermark is far fainter
-             than the type and does not reach this. */
-          if (d[i] > 200 && d[i + 1] > 200 && d[i + 2] > 190) ink[xx] = true;
+          /* Dark ink on the cream arch. The red kind label, the gold rule
+             and the gold name are all far too warm to pass this. */
+          if (d[i] < 90 && d[i + 1] < 90 && d[i + 2] < 90) ink[xx] = true;
         }
       }
       const first = ink.indexOf(true), last = ink.lastIndexOf(true);

@@ -380,7 +380,7 @@ Holds tokens, the two golds, the night theme and its control, the four kinds of 
 - Where the walk meets a gradient it stops, and says so
 - 46 distinct hex literals in styles.css, 11 of them tokens
 
-## [Share cards](lessons/share-cards.md) — 6 lessons
+## [Share cards](lessons/share-cards.md) — 7 lessons
 
 Holds the link-preview pictures drawn per record: their size, fill, fonts and encoding.
 
@@ -390,6 +390,7 @@ Holds the link-preview pictures drawn per record: their size, fill, fonts and en
 - The guard reads the drawn card, not the code that drew it
 - A card is encoded by whatever browser published it, and one of them ignores the quality
 - An infographic is flat colour and sharp type, which is the one case JPEG loses twice
+- The arch card: chosen from drawings, centred by its ink
 
 ## [Browsers, focus and print](lessons/browsers-focus-print.md) — 12 lessons
 

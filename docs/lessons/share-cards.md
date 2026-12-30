@@ -137,3 +137,34 @@ part of that was measured rather than assumed:
 Twelve files at 1.41MB replaced eight at 2.33MB, with half as much again
 in content. `IMAGE_FILE` in `common.js` already matched `png`, so the
 gallery needed no telling.
+
+### The arch card: chosen from drawings, centred by its ink
+
+**The author chose the card from three rounds of drawn designs (30 December
+2026), and the brief was his: it must be readable, visible and attractive
+in a chat.** A cream arch on the deep green, the title in dark ink (#132019
+on #f6efdf, about 15:1), the kind in red, the calligraphed name in
+`--gold-on-light` under the title, the seal in gold low on one side and the
+site's rosette faint in the opposite top corner. Dark on cream is what holds
+at the fifth-size a WhatsApp bubble draws; a cream card is also the one that
+stands out among dark previews and photographs.
+
+The name SVG is drawn in the bright gold for dark grounds; on cream it all
+but vanishes, so it is recoloured on a scratch canvas (`tinted`, a
+`source-in` fill) — the same way the black seal PNG becomes gold.
+
+**Centred, so balanced, not justified.** `CARD_FILL` and `CARD_STRETCH` went
+with the justification. `balancedLines` finds the narrowest measure that
+keeps the line count, so a title breaks into even lines instead of a full
+one and a stub — a stub shows far more on a centred title.
+
+**Centre the ink, not the baselines.** Centring the baselines put a
+three-line Urdu title's last line on the name: Aslam's ے and tails fall
+about 0.35 of the size below the baseline. The block is now 0.8 above the
+first baseline to 0.35 below the last. The size ladder runs 104 → 54 and
+allows four lines; the longest title (79 characters, Urdu) just misses the
+height test at 54 and must still be drawn *balanced* in four lines — the
+first fallback re-wrapped it greedily and left `کے جوابات` alone on a fifth.
+
+The hole guard in `test/editor.mjs` now looks for dark ink, and only inside
+the arch (x 250–950): outside it the green ground is as dark as the type.
