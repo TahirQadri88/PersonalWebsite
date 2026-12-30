@@ -168,3 +168,10 @@ first fallback re-wrapped it greedily and left `کے جوابات` alone on a fi
 
 The hole guard in `test/editor.mjs` now looks for dark ink, and only inside
 the arch (x 250–950): outside it the green ground is as dark as the type.
+
+The hole guard then caught the one thing balancing does badly: `روزے کے اہم
+مسائل` broke into two two-word lines at 104px with the word spaces stacked
+exactly above each other — a channel down the title, 13% against the 12%
+bar. The fix: one line beats two at a larger size, down to 70% of it. Only
+*one*: letting it also squeeze three lines into two shrank the English
+fatwa titles to sizes that do not read at a fifth.

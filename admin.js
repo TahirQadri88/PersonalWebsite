@@ -4711,6 +4711,23 @@
     /* Nothing fitted even at the smallest step: let wrapLines cut it,
        which is the one case an ellipsis is right. */
     if (i === sizes.length && lines.length > 4) lines = wrapLines(ctx, record.title, maxWidth, 4, titleGap);
+    /* One line beats two at a bigger size, down to 70% of it — only one:
+       a three-line title squeezed into two smaller lines reads worse at
+       a fifth of the size, as the English fatwa cards showed. `روزے کے اہم
+       مسائل` broke in two at 104px with its word spaces exactly above one
+       another — a channel down the middle of a four-word title — and fits
+       on one line at 72. The hole guard in test/editor.mjs found it. */
+    for (var f = i + 1; f < sizes.length && sizes[f] >= titlePx * 0.7 && lines.length > 1; f += 1) {
+      var fpx = sizes[f], fgap = record.language === 'ur' ? fpx * 0.22 : 0;
+      ctx.font = cardTitleFont(record.language, fpx);
+      var fewer = balancedLines(ctx, record.title, maxWidth, fgap);
+      if (fewer.length === 1) {
+        titlePx = fpx; titleGap = fgap; lines = fewer;
+        lead = fpx * (record.language === 'ur' ? 1.34 : record.language === 'ar' ? 1.4 : 1.14);
+        break;
+      }
+    }
+    ctx.font = cardTitleFont(record.language, titlePx);
 
     ctx.fillStyle = '#132019';
     /* Centred by the ink, not the baselines: a line's letters rise about
