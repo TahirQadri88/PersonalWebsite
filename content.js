@@ -464,6 +464,18 @@ window.siteContent = {
       blurb: "Shorter pieces written as they come.",
       works: [
         {
+          id: "ilm-barha-kya-hum-badle",
+          title: "علم بڑھا، کیا ہم بھی بدلے؟",
+          language: "ur",
+          subtitle: "علم وہی جو دل کو جھکا دے: اسلاف کے اقوال، اصل عربی متن اور حوالوں کے ساتھ",
+          kind: "مضمون",
+          date: "2026-12-30",
+          description: "Knowledge that does not soften the heart or make it easier to admit a mistake has missed its purpose. Sayings of Ibn Masʿūd, al-Muḥāsibī, al-Ghazālī, al-Fuḍayl ibn ʿIyāḍ and ʿUmar, with al-Sarakhsī, in the original Arabic with references.",
+          descriptionUr: "علم کثرتِ روایت کا نام نہیں، خشیتِ الٰہی کا نام ہے۔ سچا عالم لوگوں پر مہربان ہوتا ہے اور اپنی غلطی مان لیتا ہے۔ اسلاف کے اقوال، اصل عربی متن اور حوالوں کے ساتھ۔",
+          tags: ["علم", "تواضع", "اقوالِ اسلاف", "سوشل میڈیا پوسٹ"],
+          page: "posts/ilm-barha-kya-hum-badle.html"
+        },
+        {
           id: "five-foundational-hadiths",
           title: "Five Foundational Ḥadīths",
           language: "en",
